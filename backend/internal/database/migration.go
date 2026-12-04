@@ -1,6 +1,7 @@
 package database
 
 import (
+	"event-booking/internal/models"
 	"fmt"
 	"log"
 
@@ -10,7 +11,10 @@ import (
 // SafeMigrate runs GORM AutoMigrate for every registered model.
 // Register new models here. Referenced tables should come first.
 func SafeMigrate(db *gorm.DB) error {
-	registeredModels := []any{}
+	registeredModels := []any{
+		&models.User{},
+		&models.Credentials{},
+	}
 
 	for _, model := range registeredModels {
 

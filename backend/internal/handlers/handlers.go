@@ -1,10 +1,14 @@
 package handlers
 
 import (
+	"net/http"
+
 	"event-booking/internal/config"
 	"event-booking/internal/database"
 	"event-booking/internal/middleware"
-	"net/http"
+	"event-booking/internal/models"
+	"event-booking/internal/services"
+	"event-booking/internal/utils"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -12,15 +16,52 @@ import (
 
 func SetupRoutes(router *gin.Engine, db *gorm.DB, cfg *config.Config) {
 
+	jwt := utils.NewJWTConfig(cfg)
+
+	userService := services.NewUserService(db)
+	userHandler := NewUserHandler(userService)
+
+	authService := services.NewAuthService(db, userService, cfg)
+	authHandler := NewAuthHandler(authService)
+
 	api := router.Group("/api")
 	api.Use(middleware.CORS(cfg.FrontendURL))
+	{
+		api.GET("/health", Health(db))
 
-	api.GET("/health", Health(db))
+		public := api.Group("/auth")
+		{
+			public.POST("/register", userHandler.RegisterUser)
+			public.POST("/login/:identifier", authHandler.Login)
+			public.POST("/forgot-password/:email", authHandler.ForgotPassword)
+			public.POST("/reset-password", authHandler.ResetPassword)
+		}
+
+		protected := api.Group("")
+		protected.Use(middleware.RequireAuth(jwt)) // TODO: match your real auth middleware
+		{
+			authRoutes := protected.Group("/auth")
+			{
+				authRoutes.POST("/logout", authHandler.Logout)
+				authRoutes.PUT("/password", authHandler.ChangePassword)
+			}
+
+			users := protected.Group("/users")
+			users.Use(middleware.RequireRole(models.RoleOrganizer))
+			{
+				users.POST("/staff", userHandler.RegisterStaff)
+				users.GET("", userHandler.ListUsers)
+				users.GET("/identifier/:identifier", userHandler.GetUserByIdentifier)
+				users.GET("/:id", userHandler.GetUserByID)
+			}
+		}
+	}
 }
 
 func Health(db *gorm.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		status := http.StatusOK
+
 		dbStatus := "connected"
 		if err := database.ValidateDatabaseConnection(db); err != nil {
 			dbStatus = "disconnected"

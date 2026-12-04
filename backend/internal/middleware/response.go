@@ -45,48 +45,7 @@ func (rh *ResponseHelper) SendError(c *gin.Context, statusCode int, code models.
 	c.JSON(statusCode, response)
 }
 
-// SendValidationError sends a validation error response.
-func (rh *ResponseHelper) SendValidationError(c *gin.Context, errors []models.ValidationError) {
-	response := models.ValidationErrorResponse(errors)
-	rh.addRequestID(c, response)
-	c.JSON(400, response)
-}
 
-// SendNotFound sends a not found error response.
-func (rh *ResponseHelper) SendNotFound(c *gin.Context, resource string) {
-	response := models.NotFoundResponse(resource)
-	rh.addRequestID(c, response)
-	c.JSON(404, response)
-}
-
-// SendConflict sends a conflict error response.
-func (rh *ResponseHelper) SendConflict(c *gin.Context, message string) {
-	response := models.ConflictResponse(message)
-	rh.addRequestID(c, response)
-	c.JSON(409, response)
-}
-
-// SendInternalError sends an internal server error response.
-func (rh *ResponseHelper) SendInternalError(c *gin.Context) {
-
-	response := models.InternalErrorResponse()
-	rh.addRequestID(c, response)
-	c.JSON(500, response)
-}
-
-// SendUnauthorized sends an unauthorized error response.
-func (rh *ResponseHelper) SendUnauthorized(c *gin.Context) {
-	response := models.UnauthorizedResponse()
-	rh.addRequestID(c, response)
-	c.JSON(401, response)
-}
-
-// SendForbidden sends a forbidden error response.
-func (rh *ResponseHelper) SendForbidden(c *gin.Context) {
-	response := models.ForbiddenResponse()
-	rh.addRequestID(c, response)
-	c.JSON(403, response)
-}
 
 func (rh *ResponseHelper) addRequestID(c *gin.Context, response *models.StandardResponse) {
 	if requestID, exists := c.Get("request_id"); exists {
