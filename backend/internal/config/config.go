@@ -14,14 +14,6 @@ type Config struct {
 	DBPassword string
 	DBName     string
 
-	RedisHost     string
-	RedisPort     string
-	RedisPassword string
-
-	RabbitMQHost     string
-	RabbitMQPort     string
-	RabbitMQUser     string
-	RabbitMQPassword string
 
 	ServerPort    string
 	GinMode       string
@@ -57,19 +49,12 @@ type Config struct {
 func Load() *Config {
 	return &Config{
 		DBHost:     getEnv("DB_HOST", "localhost"),
-		DBPort:     getEnv("DB_PORT", "5432"),
+		DBPort:     getEnv("DB_PORT", "5433"),
 		DBUser:     getEnvRequired("DB_USER"),
 		DBPassword: getEnvRequired("DB_PASSWORD"),
 		DBName:     getEnvRequired("DB_NAME"),
 
-		RedisHost:     getEnv("REDIS_HOST", "localhost"),
-		RedisPort:     getEnv("REDIS_PORT", "6379"),
-		RedisPassword: getEnv("REDIS_PASSWORD", ""),
-
-		RabbitMQHost:     getEnv("RABBITMQ_HOST", "localhost"),
-		RabbitMQPort:     getEnv("RABBITMQ_PORT", "5672"),
-		RabbitMQUser:     getEnvRequired("RABBITMQ_USER"),
-		RabbitMQPassword: getEnvRequired("RABBITMQ_PASSWORD"),
+	
 
 		ServerPort:    getEnv("SERVER_PORT", "8080"),
 		GinMode:       getEnv("GIN_MODE", "debug"),

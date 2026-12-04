@@ -44,7 +44,7 @@ type CreateUserInput struct {
 	Email       string `json:"email" binding:"required,email"`
 	Password    string `json:"password" binding:"required"`
 	Role        Role   `json:"role" binding:"required"`
-	OrganizerID string `json:"organizer_id" binding:"required"`
+	OrganizerID string `json:"organizer_id"`
 }
 
 //filter

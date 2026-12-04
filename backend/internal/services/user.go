@@ -76,7 +76,7 @@ func (s *userService) register(context context.Context, input *models.CreateUser
 	}
 
 	var existing models.User
-	err = s.db.WithContext(context).Where("email = ? OR username = ?", email, username).First(&existing).Error
+	err = s.db.WithContext(context).Where("email = ? OR user_name = ?", email, username).First(&existing).Error
 	if err == nil {
 		return nil, gorm.ErrDuplicatedKey
 	}
@@ -145,7 +145,7 @@ func (s *userService) GetUserByIdentifier(context context.Context, identifier st
 		if err != nil {
 			return nil, err
 		}
-		query = query.Where("username = ?", username)
+		query = query.Where("user_name = ?", username)
 	}
 
 	if err := query.First(&user).Error; err != nil {
@@ -175,7 +175,7 @@ func (s *userService) ListUsers(context context.Context, filter *models.UserFilt
 
 		if search := strings.TrimSpace(filter.Search); search != "" {
 			pattern := "%" + likeEscaper.Replace(search) + "%"
-			query = query.Where("(name ILIKE ? OR username ILIKE ? OR email ILIKE ?)", pattern, pattern, pattern)
+			query = query.Where("(name ILIKE ? OR user_name ILIKE ? OR email ILIKE ?)", pattern, pattern, pattern)
 		}
 
 		if filter.Page > 1 {

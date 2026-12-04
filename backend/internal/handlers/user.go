@@ -6,6 +6,7 @@ import (
 	"event-booking/internal/services"
 	"event-booking/internal/utils"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 )
@@ -35,6 +36,8 @@ func (h *UserHandler) RegisterUser(c *gin.Context) {
 		return
 	}
 
+	input.OrganizerID = ""
+
 	user, err := h.userService.RegisterUser(c.Request.Context(), &input)
 	if err != nil {
 		h.response.SendError(c, utils.DomainStatus(err), models.AuditActionCreateFailure, err.Error(), nil)
@@ -49,6 +52,11 @@ func (h *UserHandler) RegisterStaff(c *gin.Context) {
 	var input models.CreateUserInput
 	if err := c.ShouldBindJSON(&input); err != nil {
 		h.response.SendError(c, http.StatusBadRequest, models.AuditActionInvalidPayload, err.Error(), nil)
+		return
+	}
+
+	if strings.TrimSpace(input.OrganizerID) == "" {
+		h.response.SendError(c, http.StatusBadRequest, models.AuditActionInvalidPayload, "organizer_id is required for staff", nil)
 		return
 	}
 
