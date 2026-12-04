@@ -18,9 +18,18 @@ func DomainStatus(err error) int {
 	switch {
 	case errors.Is(err, gorm.ErrRecordNotFound):
 		return http.StatusNotFound
+	case errors.Is(err, gorm.ErrDuplicatedKey):
+		return http.StatusConflict
+	case errors.Is(err, models.ErrInvalidCredentials):
+		return http.StatusUnauthorized
+	case errors.Is(err, models.ErrAccountTemporarilyLocked):
+		return http.StatusTooManyRequests
 	case errors.Is(err, models.ErrPasswordPolicy),
 		errors.Is(err, models.ErrInvalidEmail),
-		errors.Is(err, models.ErrInvalidUsername):
+		errors.Is(err, models.ErrInvalidUsername),
+		errors.Is(err, models.ErrInvalidResetToken),
+		errors.Is(err, models.ErrIncorrectCurrentPassword),
+		errors.Is(err, models.ErrInvalidRole):
 		return http.StatusBadRequest
 	default:
 		return http.StatusInternalServerError

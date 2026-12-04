@@ -3,7 +3,8 @@ package models
 type AuditAction string
 
 const (
-	AuditActionRequest       AuditAction = "REQUEST"
+	AuditActionRequest      AuditAction = "REQUEST"
+
 	AuditActionFetchSuccess  AuditAction = "FETCH_SUCCESS"
 	AuditActionFetchFailure  AuditAction = "FETCH_FAILURE"
 	AuditActionCreateSuccess AuditAction = "CREATE_SUCCESS"

@@ -13,10 +13,13 @@ import (
 // It will automatically create the target database if it does not exist.
 func Connect(cfg *config.Config) (*gorm.DB, error) {
 	// 1. Connect to the default "postgres" database to create the target DB if needed
-	adminDSN := fmt.Sprintf(
-		"host=%s user=%s password=%s dbname=postgres port=%s sslmode=disable TimeZone=UTC",
-		cfg.DBHost, cfg.DBUser, cfg.DBPassword, cfg.DBPort,
-	)
+		adminDSN := fmt.Sprintf(
+			"host=%s user=%s password=%s dbname=postgres port=%s sslmode=disable",
+			cfg.DBHost,
+			cfg.DBUser,
+			cfg.DBPassword,
+			cfg.DBPort,
+		)
 
 	adminDB, err := gorm.Open(postgres.Open(adminDSN), &gorm.Config{})
 	if err != nil {
