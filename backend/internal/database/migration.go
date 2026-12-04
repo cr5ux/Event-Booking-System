@@ -14,6 +14,8 @@ func SafeMigrate(db *gorm.DB) error {
 	registeredModels := []any{
 		&models.User{},
 		&models.Credentials{},
+		&models.Organizer{},
+		&models.Event{},
 	}
 
 	for _, model := range registeredModels {

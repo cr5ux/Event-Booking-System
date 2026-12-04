@@ -24,13 +24,20 @@ func DomainStatus(err error) int {
 		return http.StatusUnauthorized
 	case errors.Is(err, models.ErrAccountTemporarilyLocked):
 		return http.StatusTooManyRequests
+	case errors.Is(err, models.ErrForbidden):
+		return http.StatusForbidden
 	case errors.Is(err, models.ErrPasswordPolicy),
 		errors.Is(err, models.ErrInvalidEmail),
 		errors.Is(err, models.ErrInvalidUsername),
 		errors.Is(err, models.ErrInvalidResetToken),
 		errors.Is(err, models.ErrIncorrectCurrentPassword),
-		errors.Is(err, models.ErrInvalidRole):
+		errors.Is(err, models.ErrInvalidRole),
+		errors.Is(err, models.ErrInvalidStatus),
+		errors.Is(err, models.ErrInvalidDate):
 		return http.StatusBadRequest
+	case errors.Is(err, models.ErrCannotBeCancelled),
+		errors.Is(err, models.ErrCannotBeCompeleted):
+		return http.StatusConflict
 	default:
 		return http.StatusInternalServerError
 	}

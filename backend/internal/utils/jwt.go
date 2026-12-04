@@ -12,9 +12,10 @@ import (
 )
 
 type JWTClaims struct {
-	UserID string      `json:"UserID"`
-	Email  string      `json:"Email"`
-	Role   models.Role `json:"Role"`
+	UserID      string      `json:"UserID"`
+	Email       string      `json:"Email"`
+	Role        models.Role `json:"Role"`
+	OrganizerID string      `json:"OrganizerID"`
 	jwt.RegisteredClaims
 }
 

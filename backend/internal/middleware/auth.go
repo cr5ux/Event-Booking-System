@@ -14,6 +14,7 @@ const (
 	ContextUserID    = "user_id"
 	ContextUserEmail = "user_email"
 	ContextRole      = "role"
+	ContextOrganizer = "organizer_id"
 )
 
 // RequireAuth validates the access-token cookie and the persisted session.
@@ -35,6 +36,7 @@ func RequireAuth(tokens *utils.JWTConfig) gin.HandlerFunc {
 		c.Set(ContextUserID, claims.UserID)
 		c.Set(ContextUserEmail, claims.Email)
 		c.Set(ContextRole, claims.Role)
+		c.Set(ContextOrganizer, claims.OrganizerID)
 		c.Next()
 	}
 }

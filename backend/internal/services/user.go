@@ -19,6 +19,7 @@ type UserService interface {
 	RegisterStaff(context context.Context, input *models.CreateUserInput) (*models.User, error)
 	GetUserByID(context context.Context, id string) (*models.User, error)
 	GetUserByIdentifier(context context.Context, identifier string) (*models.User, error)
+	GetOrganizerMembers(context context.Context, organizerID string) ([]models.User, error)
 	ListUsers(context context.Context, filter *models.UserFilter) ([]*models.User, error)
 }
 
@@ -152,6 +153,14 @@ func (s *userService) GetUserByIdentifier(context context.Context, identifier st
 		return nil, err
 	}
 	return &user, nil
+}
+
+func (s *userService) GetOrganizerMembers(context context.Context, organizerID string) ([]models.User, error) {
+	var user []models.User
+	if err := s.db.WithContext(context).Where("organizer_id = ?", organizerID).Find(&user).Error; err != nil {
+		return nil, err
+	}
+	return user, nil
 }
 
 // likeEscaper stops user input like "50%" or "a_b" from acting as LIKE wildcards.

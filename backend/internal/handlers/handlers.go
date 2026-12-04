@@ -24,6 +24,12 @@ func SetupRoutes(router *gin.Engine, db *gorm.DB, cfg *config.Config) {
 	authService := services.NewAuthService(db, userService, cfg)
 	authHandler := NewAuthHandler(authService)
 
+	organizerService := services.NewOrganizerService(db, userService)
+	organizerHandler := NewOrganizerHandler(organizerService)
+
+	eventService := services.NewEventService(db, userService)
+	eventHandler := NewEventHandler(eventService)
+
 	api := router.Group("/api")
 	api.Use(middleware.CORS(cfg.FrontendURL))
 	{
@@ -35,10 +41,11 @@ func SetupRoutes(router *gin.Engine, db *gorm.DB, cfg *config.Config) {
 			public.POST("/login/:identifier", authHandler.Login)
 			public.POST("/forgot-password/:email", authHandler.ForgotPassword)
 			public.POST("/reset-password", authHandler.ResetPassword)
+			public.POST("/organizer/register", organizerHandler.CreateOrganizer)
 		}
 
 		protected := api.Group("")
-		protected.Use(middleware.RequireAuth(jwt)) // TODO: match your real auth middleware
+		protected.Use(middleware.RequireAuth(jwt))
 		{
 			authRoutes := protected.Group("/auth")
 			{
@@ -54,6 +61,35 @@ func SetupRoutes(router *gin.Engine, db *gorm.DB, cfg *config.Config) {
 				users.GET("/identifier/:identifier", userHandler.GetUserByIdentifier)
 				users.GET("/:id", userHandler.GetUserByID)
 			}
+
+			organizer := protected.Group("/organizer")
+			organizer.GET("", organizerHandler.ListOrganizers)
+
+			organizer.Use(middleware.RequireRole(models.RoleOrganizer))
+			{
+				organizer.GET("/:id", organizerHandler.GetOrganizer)
+				organizer.GET("/members", userHandler.GetOrganizerMembers)
+				organizer.PUT("", organizerHandler.UpdateOrganizer)
+
+				organizer.POST("/register/staff", userHandler.RegisterStaff)
+			}
+
+			events := protected.Group("/events")
+			events.Use(middleware.RequireRole(models.RoleOrganizer))
+			{
+				events.POST("", eventHandler.CreateEvent)
+
+				events.GET("", eventHandler.ListEventsByOrganizer)
+				events.GET("/:id", eventHandler.GetEventByID)
+				events.PUT("/:id", eventHandler.UpdateEvent)
+
+				events.PUT("/:id/publish", eventHandler.PublishEvent)
+				events.PUT("/:id/cancel", eventHandler.CancelEvent)
+				events.PUT("/:id/complete", eventHandler.CompleteEvent)
+
+				events.PUT("/:id/staff/:userID", eventHandler.AssignEventStaff)
+			}
+
 		}
 	}
 }
