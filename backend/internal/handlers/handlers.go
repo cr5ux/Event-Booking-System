@@ -30,6 +30,9 @@ func SetupRoutes(router *gin.Engine, db *gorm.DB, cfg *config.Config) {
 	eventService := services.NewEventService(db, userService)
 	eventHandler := NewEventHandler(eventService)
 
+	ticketService := services.NewTicketService(db)
+	ticketHandler := NewTicketHandler(ticketService)
+
 	api := router.Group("/api")
 	api.Use(middleware.CORS(cfg.FrontendURL))
 	{
@@ -88,6 +91,33 @@ func SetupRoutes(router *gin.Engine, db *gorm.DB, cfg *config.Config) {
 				events.PUT("/:id/complete", eventHandler.CompleteEvent)
 
 				events.PUT("/:id/staff/:userID", eventHandler.AssignEventStaff)
+			}
+
+			ticketTypes := protected.Group("/events/:eventID/ticket-types")
+			ticketTypes.Use(middleware.RequireRole(models.RoleOrganizer))
+			{
+				ticketTypes.POST("", ticketHandler.CreateTicketType)
+				ticketTypes.GET("", ticketHandler.ListTicketTypes)
+				ticketTypes.GET("/:ticketTypeID", ticketHandler.GetTicketType)
+				ticketTypes.PUT("/:ticketTypeID", ticketHandler.UpdateTicketType)
+				ticketTypes.DELETE("/:ticketTypeID", ticketHandler.DeleteTicketType)
+			}
+
+			purchases := protected.Group("/ticket-purchases")
+			{
+				purchases.POST("/events/:eventID", middleware.RequireRole(models.RoleAttendee, models.RolePOS), ticketHandler.CreatePurchase)
+				purchases.GET("", ticketHandler.ListPurchases)
+				purchases.GET("/:purchaseID", ticketHandler.GetPurchase)
+				purchases.PUT("/:purchaseID/cancel", ticketHandler.CancelPurchase)
+			}
+
+			payments := protected.Group("/ticket-payments")
+			{
+				payments.POST("", ticketHandler.CreatePayment)
+				payments.GET("", ticketHandler.ListPayments)
+				payments.GET("/:paymentID", ticketHandler.GetPayment)
+				payments.PUT("/:paymentID/verify", middleware.RequireRole(models.RoleOrganizer, models.RolePOS, models.RoleScanner), ticketHandler.VerifyPayment)
+				payments.GET("/unverified", middleware.RequireRole(models.RoleOrganizer, models.RolePOS, models.RoleScanner), ticketHandler.ListUnverifiedPayments)
 			}
 
 		}
