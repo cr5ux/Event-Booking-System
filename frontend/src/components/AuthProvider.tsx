@@ -33,6 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.removeItem(SESSION_STORAGE_KEY);
 
     } catch {
+      // Ignore storage failures in restricted contexts
     }
 
   }, []);

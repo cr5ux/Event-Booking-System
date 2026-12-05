@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { getDashboardPath, getNavItemsForRole } from '../utils/navigation';
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -18,14 +19,15 @@ export function AppLayout({ children }: AppLayoutProps) {
     }
   };
 
-  const isOrganizer = user?.role === 'organizer';
+  const homePath = getDashboardPath(user?.role);
+  const navItems = getNavItemsForRole(user?.role);
 
   return (
     <div className="app-shell">
       <header className="topbar">
         <div className="topbar-inner">
           <div className="topbar-left">
-            <NavLink to="/dashboard" className="brand-link">
+            <NavLink to={homePath} className="brand-link">
               <span className="brand-mark" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                   <path d="M3 9V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a3 3 0 0 0 0 6v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a3 3 0 0 0 0-6Z" />
@@ -36,35 +38,24 @@ export function AppLayout({ children }: AppLayoutProps) {
             </NavLink>
 
             <nav className="nav-tabs" aria-label="Primary navigation">
-              <NavLink
-                to="/dashboard"
-                className={({ isActive }) => `nav-tab ${isActive ? 'active' : ''}`}
-              >
-                Overview
-              </NavLink>
-              {isOrganizer && (
+              {navItems.map((item) => (
                 <NavLink
-                  to="/users"
+                  key={item.to}
+                  to={item.to}
                   className={({ isActive }) => `nav-tab ${isActive ? 'active' : ''}`}
                 >
-                  Users &amp; Staff
+                  {item.label}
                 </NavLink>
-              )}
-              <NavLink
-                to="/security"
-                className={({ isActive }) => `nav-tab ${isActive ? 'active' : ''}`}
-              >
-                Security
-              </NavLink>
+              ))}
             </nav>
           </div>
 
           <div className="topbar-right">
             {user && (
-              <div className="user-chip">
+              <NavLink to="/account" className="user-chip" title="Account Overview">
                 <strong>@{user.userName}</strong>
                 <span className={`badge badge-role-${user.role}`}>{user.role}</span>
-              </div>
+              </NavLink>
             )}
             <button
               type="button"

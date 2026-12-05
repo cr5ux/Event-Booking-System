@@ -5,6 +5,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { authService } from '../../services/auth';
 import type { HealthResponse } from '../../types/api';
 import type { Role } from '../../types/user';
+import { getDashboardPath } from '../../utils/navigation';
 
 const ROLE_DESCRIPTIONS: Record<Role, string> = {
   admin: 'Platform administration and oversight across organizations.',
@@ -96,14 +97,30 @@ export function DashboardPage() {
               </span>
             </div>
 
+            <Link to={getDashboardPath(user.role)} className="btn btn-primary">
+              Open Role Dashboard
+            </Link>
+
+            <Link to="/organizers" className="btn btn-secondary">
+              Browse Organizers Directory
+            </Link>
+
             <Link to="/security" className="btn btn-secondary">
               Update account password
             </Link>
 
             {user.role === 'organizer' && (
-              <Link to="/users" className="btn btn-primary">
-                Open Users &amp; Staff Directory
-              </Link>
+              <>
+                <Link to="/events" className="btn btn-secondary">
+                  Manage Events
+                </Link>
+                <Link to="/organization" className="btn btn-secondary">
+                  Organization &amp; Members
+                </Link>
+                <Link to="/users" className="btn btn-secondary">
+                  Open Users &amp; Staff Directory
+                </Link>
+              </>
             )}
           </div>
         </section>
