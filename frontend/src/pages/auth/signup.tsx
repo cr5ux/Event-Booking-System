@@ -95,9 +95,14 @@ export function SignupPage() {
       title="Create attendee account"
       subtitle="Register to book tickets and manage your event passes."
       footer={
-        <span>
-          Already have an account? <Link to="/login">Sign in</Link>
-        </span>
+        <>
+          <span>
+            Hosting events? <Link to="/organizer/register">Register an organizer</Link>
+          </span>
+          <span>
+            Already have an account? <Link to="/login">Sign in</Link>
+          </span>
+        </>
       }
     >
       <form className="form-stack" onSubmit={handleSubmit} noValidate>

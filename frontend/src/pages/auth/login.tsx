@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AuthLayout } from '../../components/AuthLayout';
 import { useAuth } from '../../hooks/useAuth';
 import { ApiError } from '../../services/api';
+import { getDashboardPath } from '../../utils/navigation';
 
 interface LocationState {
   from?: string;
@@ -40,9 +41,9 @@ export function LoginPage() {
     setSubmitting(true);
 
     try {
-      await login({identifier: trimmedIdentifier,password });
-      const destination = state?.from && state.from !== '/login' ? state.from : '/dashboard';
-      navigate(destination, { replace: true });
+      const authenticated = await login({ identifier: trimmedIdentifier, password });
+      // based on role if admin to admin dashboard , if attendee to attendee dashboard, if pos or scanner or organizer  to member dashboard
+      navigate(getDashboardPath(authenticated.role), { replace: true });
 
     } catch (err) 
     {
@@ -64,6 +65,9 @@ export function LoginPage() {
         <>
           <span>
             New attendee? <Link to="/signup">Create an account</Link>
+          </span>
+          <span>
+            Hosting events? <Link to="/organizer/register">Register an organizer</Link>
           </span>
           <span>
             Have a reset token? <Link to="/reset-password">Reset password</Link>

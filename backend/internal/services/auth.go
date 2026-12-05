@@ -71,7 +71,12 @@ func (s *authService) Login(context context.Context, identifier, password string
 	}
 
 	jwtConfig := utils.NewJWTConfig(s.cfg)
-	claims := utils.JWTClaims{UserID: user.ID, Email: user.Email, Role: user.Role}
+	claims := utils.JWTClaims{
+		UserID:      user.ID,
+		Email:       user.Email,
+		Role:        user.Role,
+		OrganizerID: user.OrganizerID,
+	}
 
 	accessToken, err := jwtConfig.CreateAccessToken(claims)
 	if err != nil {
@@ -97,20 +102,20 @@ func (s *authService) Login(context context.Context, identifier, password string
 		return models.AuthenticationResponseDTO{}, err
 	}
 
-	AuthUser:=models.AuthenticatedUserResponse{
-		UserID: user.ID,
-		UserName: user.UserName,
-		Email: user.Email,
-		Role: user.Role,
+	AuthUser := models.AuthenticatedUserResponse{
+		UserID:      user.ID,
+		UserName:    user.UserName,
+		Email:       user.Email,
+		Role:        user.Role,
 		OrganizerID: user.OrganizerID,
 	}
 
 	return models.AuthenticationResponseDTO{
 		AuthenticatedUserResponse: AuthUser,
-		AccessToken:      accessToken,
-		RefreshToken:     refreshToken,
-		AccessExpiresAt:  now.Add(jwtConfig.AccessTokenTTL()),
-		RefreshExpiresAt: now.Add(jwtConfig.RefreshTokenTTL()),
+		AccessToken:               accessToken,
+		RefreshToken:              refreshToken,
+		AccessExpiresAt:           now.Add(jwtConfig.AccessTokenTTL()),
+		RefreshExpiresAt:          now.Add(jwtConfig.RefreshTokenTTL()),
 	}, nil
 }
 
@@ -185,7 +190,7 @@ func (s *authService) ResetPassword(context context.Context, input models.ResetP
 
 // changePassword method takes a user ID, old password, and new password, verifies the old password, and updates the user's password. It returns an error if the process fails.
 func (s *authService) ChangePassword(context context.Context, userID string, input models.ChangePasswordDTO) error {
-	
+
 	var credentials models.Credentials
 	if err := s.db.WithContext(context).Where("user_id = ?", userID).First(&credentials).Error; err != nil {
 		return err

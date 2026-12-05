@@ -118,3 +118,20 @@ func (h *UserHandler) ListUsers(c *gin.Context) {
 
 	h.response.SendSuccess(c, http.StatusOK, users, models.AuditActionFetchSuccess)
 }
+
+func (h *UserHandler) GetOrganizerMembers(c *gin.Context) {
+
+	organizerID := c.GetString(middleware.ContextOrganizer)
+
+	users, err := h.userService.GetOrganizerMembers(c.Request.Context(), organizerID)
+	if err != nil {
+		h.response.SendError(c, utils.DomainStatus(err), models.AuditActionFetchFailure, err.Error(), nil)
+		return
+	}
+
+	if users == nil {
+		users = []models.User{}
+	}
+
+	h.response.SendSuccess(c, http.StatusOK, users, models.AuditActionFetchSuccess)
+}

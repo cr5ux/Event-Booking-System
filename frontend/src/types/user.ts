@@ -1,5 +1,7 @@
 export type Role = 'admin' | 'organizer' | 'attendee' | 'pos' | 'scanner';
 
+export type FilterRole = 'organizer' | 'pos' | 'scanner'
+
 export const ROLES: readonly Role[] = [
   'admin',
   'organizer',
