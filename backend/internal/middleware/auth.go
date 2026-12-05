@@ -35,7 +35,7 @@ func RequireAuth(tokens *utils.JWTConfig) gin.HandlerFunc {
 
 		c.Set(ContextUserID, claims.UserID)
 		c.Set(ContextUserEmail, claims.Email)
-		c.Set(ContextRole, claims.Role)
+		c.Set(ContextRole, string(claims.Role))
 		c.Set(ContextOrganizer, claims.OrganizerID)
 		c.Next()
 	}
@@ -52,11 +52,15 @@ func RequireRole(allowedRoles ...models.Role) gin.HandlerFunc {
 	}
 
 	return func(c *gin.Context) {
-
-		value := c.GetString(ContextRole)
-
 		var role models.Role
-		role = models.Role(value)
+		if rawRole, exists := c.Get(ContextRole); exists {
+			switch v := rawRole.(type) {
+			case models.Role:
+				role = v
+			case string:
+				role = models.Role(v)
+			}
+		}
 
 		if _, ok := allowed[role]; !ok {
 			writeError(c, http.StatusUnauthorized, "unauthorized", "Forbidden Role")

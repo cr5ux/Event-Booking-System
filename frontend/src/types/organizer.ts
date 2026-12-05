@@ -10,6 +10,7 @@ export interface Organizer {
 }
 
 export interface CreateOrganizerInput {
+  company_name: string;
   name: string;
   username: string;
   email: string;

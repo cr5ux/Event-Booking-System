@@ -14,6 +14,7 @@ import {
 export function OrganizerSignupPage() {
   const navigate = useNavigate();
 
+  const [companyName, setCompanyName] = useState('');
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -28,8 +29,13 @@ export function OrganizerSignupPage() {
     e.preventDefault();
     setError(null);
 
+    if (!companyName.trim()) {
+      setError('Company / organization name is required.');
+      return;
+    }
+
     if (!name.trim()) {
-      setError('Organization name is required.');
+      setError('Organizer full name is required.');
       return;
     }
 
@@ -61,6 +67,7 @@ export function OrganizerSignupPage() {
     setSubmitting(true);
     try {
       await organizerService.registerOrganizer({
+        company_name: companyName.trim(),
         name: name.trim(),
         username: username.trim().toLowerCase(),
         email: email.trim().toLowerCase(),
@@ -108,14 +115,29 @@ export function OrganizerSignupPage() {
           </div>
         )}
 
+        <div className="field">
+          <label htmlFor="org-signup-company">Organization / Company Name</label>
+          <input
+            id="org-signup-company"
+            className="input"
+            type="text"
+            placeholder="Acme Live Events"
+            value={companyName}
+            onChange={(e) => setCompanyName(e.target.value)}
+            disabled={submitting}
+            required
+          />
+        </div>
+
         <div className="form-row-2">
           <div className="field">
-            <label htmlFor="org-signup-name">Organization &amp; Organizer Name</label>
+            <label htmlFor="org-signup-name">Organizer Name (Person)</label>
             <input
               id="org-signup-name"
               className="input"
               type="text"
-              placeholder="Acme Live Events"
+              autoComplete="name"
+              placeholder="Alex Mercer"
               value={name}
               onChange={(e) => setName(e.target.value)}
               disabled={submitting}
@@ -124,13 +146,13 @@ export function OrganizerSignupPage() {
           </div>
 
           <div className="field">
-            <label htmlFor="org-signup-username">Owner Username</label>
+            <label htmlFor="org-signup-username">Username</label>
             <input
               id="org-signup-username"
               className="input"
               type="text"
               autoComplete="username"
-              placeholder="acme.admin"
+              placeholder="alex.mercer"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               disabled={submitting}
@@ -140,13 +162,13 @@ export function OrganizerSignupPage() {
         </div>
 
         <div className="field">
-          <label htmlFor="org-signup-email">Owner Email Address</label>
+          <label htmlFor="org-signup-email">Email Address</label>
           <input
             id="org-signup-email"
             className="input"
             type="email"
             autoComplete="email"
-            placeholder="events@acme.org"
+            placeholder="alex@acme.org"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             disabled={submitting}
@@ -217,4 +239,3 @@ export function OrganizerSignupPage() {
 }
 
 export default OrganizerSignupPage;
-

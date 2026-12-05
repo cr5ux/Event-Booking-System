@@ -15,7 +15,7 @@ type Organizer struct {
 
 type CreateOrganizerInput struct {
 	OrganizerUser
-	Name        string `json:"name"`
+	CompanyName string `json:"company_name"`
 	Description string `json:"description" `
 }
 type UpdateOrganizerInput struct {

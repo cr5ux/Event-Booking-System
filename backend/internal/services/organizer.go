@@ -52,7 +52,7 @@ func (s *organizerService) CreateOrganizer(ctx context.Context, input models.Cre
 	now := time.Now()
 	organizer := models.Organizer{
 		ID:          uuid.NewString(),
-		Name:        strings.TrimSpace(input.Name),
+		Name:        strings.TrimSpace(input.CompanyName),
 		Description: strings.TrimSpace(input.Description),
 		CreatedAt:   now,
 		UpdatedAt:   now,

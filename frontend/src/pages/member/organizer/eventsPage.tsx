@@ -63,7 +63,7 @@ export function EventsPage() {
       })
       .catch((err: unknown) => {
         if (!active) return;
-        if (err instanceof ApiError && err.status === 401) {
+        if (err instanceof ApiError && err.status === 401 && err.message !== 'Forbidden Role') {
           clearSession();
           navigate('/login', { replace: true });
           return;

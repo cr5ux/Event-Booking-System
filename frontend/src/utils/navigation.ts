@@ -11,8 +11,8 @@ export interface NavItem {
  * - attendee -> /attendee/dashboard
  * - organizer | pos | scanner -> /member/dashboard
  */
-export function getDashboardPath(role?: Role | null): string {
-  switch (role) {
+export function getDashboardPath(role?: Role | string | null): string {
+  switch (role?.trim().toLowerCase()) {
     case 'admin':
       return '/admin/dashboard';
     case 'attendee':
@@ -26,10 +26,11 @@ export function getDashboardPath(role?: Role | null): string {
   }
 }
 
-export function getNavItemsForRole(role?: Role | null): NavItem[] {
-  const dashboardPath = getDashboardPath(role);
+export function getNavItemsForRole(role?: Role | string | null): NavItem[] {
+  const normalizedRole = role?.trim().toLowerCase();
+  const dashboardPath = getDashboardPath(normalizedRole);
 
-  switch (role) {
+  switch (normalizedRole) {
     case 'admin':
       return [
         { to: dashboardPath, label: 'Admin Dashboard' },

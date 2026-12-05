@@ -50,7 +50,7 @@ export function AttendeeDashboardPage() {
 
         if (!active) return;
 
-        if (err instanceof ApiError && err.status === 401) {
+        if (err instanceof ApiError && err.status === 401 && err.message !== 'Forbidden Role') {
           clearSession();
           navigate('/login', { replace: true });
           return;
@@ -176,10 +176,6 @@ export function AttendeeDashboardPage() {
           </p>
           <div className="kv-list">
             <div className="kv-row">
-              <span className="kv-key">User ID</span>
-              <span className="kv-val mono">{user.userID}</span>
-            </div>
-            <div className="kv-row">
               <span className="kv-key">Username</span>
               <span className="kv-val">@{user.userName}</span>
             </div>
@@ -239,8 +235,8 @@ export function AttendeeDashboardPage() {
             </div>
             <div className="kv-list">
               <div className="kv-row">
-                <span className="kv-key">Organizer ID</span>
-                <span className="kv-val mono">{selectedOrganizer.id}</span>
+                <span className="kv-key">Name</span>
+                <span className="kv-val">{selectedOrganizer.name}</span>
               </div>
               <div className="kv-row">
                 <span className="kv-key">Description</span>

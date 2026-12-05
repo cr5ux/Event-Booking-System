@@ -43,12 +43,7 @@ export function LoginPage() {
     try {
       const authenticated = await login({ identifier: trimmedIdentifier, password });
       // based on role if admin to admin dashboard , if attendee to attendee dashboard, if pos or scanner or organizer  to member dashboard
-      const roleDashboard = getDashboardPath(authenticated.role);
-      const destination =
-        state?.from && state.from !== '/login' && state.from !== '/'
-          ? state.from
-          : roleDashboard;
-      navigate(destination, { replace: true });
+      navigate(getDashboardPath(authenticated.role), { replace: true });
 
     } catch (err) 
     {

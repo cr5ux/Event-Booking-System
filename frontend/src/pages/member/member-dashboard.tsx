@@ -66,10 +66,11 @@ export function MemberDashboardPage() {
                     setMembers(membersData);
 
                 } else {
-
-                    // for pos and scanner
-                    const organizer = await organizerService.getOrganizer(user.organizerID);
-                    setOrganizer(organizer);
+                    // for pos and scanner: GET /api/organizer is accessible to all authenticated roles
+                    const organizers = await organizerService.listOrganizers();
+                    if (!active) return;
+                    const matched = organizers.find((o) => o.id === user.organizerID) ?? null;
+                    setOrganizer(matched);
                 }
 
                 setError(null);
@@ -78,7 +79,7 @@ export function MemberDashboardPage() {
 
                 if (!active) return;
 
-                if (err instanceof ApiError && err.status === 401) {
+                if (err instanceof ApiError && err.status === 401 && err.message !== 'Forbidden Role') {
                     clearSession();
                     navigate('/login', { replace: true });
                     return;
@@ -266,10 +267,6 @@ export function MemberDashboardPage() {
                                     {loading ? 'Loading…' : organizer?.name || 'Assigned Organizer'}
                                 </span>
                             </div>
-                            <div className="kv-row">
-                                <span className="kv-key">Organizer ID</span>
-                                <span className="kv-val mono">{user.organizerID || '—'}</span>
-                            </div>
                             {organizer?.description && (
                                 <div className="kv-row">
                                     <span className="kv-key">Description</span>
@@ -296,8 +293,10 @@ export function MemberDashboardPage() {
                     </p>
                     <div className="kv-list">
                         <div className="kv-row">
-                            <span className="kv-key">User ID</span>
-                            <span className="kv-val mono">{user.userID}</span>
+                            <span className="kv-key">Name</span>
+                            <span className="kv-val">
+                                {organizerOwner?.name ?? user.userName}
+                            </span>
                         </div>
                         <div className="kv-row">
                             <span className="kv-key">Username</span>
@@ -314,8 +313,10 @@ export function MemberDashboardPage() {
                             </span>
                         </div>
                         <div className="kv-row">
-                            <span className="kv-key">Organizer ID</span>
-                            <span className="kv-val mono">{user.organizerID || '—'}</span>
+                            <span className="kv-key">Organization</span>
+                            <span className="kv-val">
+                                {loading ? 'Loading…' : organizer?.name || '—'}
+                            </span>
                         </div>
                     </div>
                 </section>

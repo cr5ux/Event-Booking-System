@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AppLayout } from '../../components/AppLayout';
 import { useAuth } from '../../hooks/useAuth';
 import { authService } from '../../services/auth';
+import { organizerService } from '../../services/organizer';
 import type { HealthResponse } from '../../types/api';
 import type { Role } from '../../types/user';
 import { getDashboardPath } from '../../utils/navigation';
@@ -19,6 +20,7 @@ const ROLE_DESCRIPTIONS: Record<Role, string> = {
 export function DashboardPage() {
   const { user } = useAuth();
   const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [organizationName, setOrganizationName] = useState<string>('');
 
   useEffect(() => {
     let active = true;
@@ -34,6 +36,24 @@ export function DashboardPage() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!user?.organizerID) return;
+    let active = true;
+    organizerService
+      .listOrganizers()
+      .then((list) => {
+        if (!active) return;
+        const matched = list.find((o) => o.id === user.organizerID);
+        if (matched) setOrganizationName(matched.name);
+      })
+      .catch(() => {
+        // Leave organization name blank if fetch fails
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.organizerID]);
 
   if (!user) return null;
 
@@ -61,10 +81,6 @@ export function DashboardPage() {
 
           <div className="kv-list">
             <div className="kv-row">
-              <span className="kv-key">User ID</span>
-              <span className="kv-val mono">{user.userID}</span>
-            </div>
-            <div className="kv-row">
               <span className="kv-key">Username</span>
               <span className="kv-val">@{user.userName}</span>
             </div>
@@ -79,8 +95,8 @@ export function DashboardPage() {
               </span>
             </div>
             <div className="kv-row">
-              <span className="kv-key">Organizer ID</span>
-              <span className="kv-val mono">{user.organizerID || '—'}</span>
+              <span className="kv-key">Organization</span>
+              <span className="kv-val">{organizationName || '—'}</span>
             </div>
           </div>
         </section>

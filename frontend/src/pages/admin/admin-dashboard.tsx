@@ -46,7 +46,7 @@ export function AdminDashboardPage() {
       })
       .catch((err: unknown) => {
         if (!active) return;
-        if (err instanceof ApiError && err.status === 401) {
+        if (err instanceof ApiError && err.status === 401 && err.message !== 'Forbidden Role') {
           clearSession();
           navigate('/login', { replace: true });
           return;
@@ -140,7 +140,7 @@ export function AdminDashboardPage() {
           <input
             className="input toolbar-grow"
             type="search"
-            placeholder="Filter by organizer name, description, or UUID…"
+            placeholder="Filter by organizer name or description…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -158,7 +158,6 @@ export function AdminDashboardPage() {
               <tr>
                 <th>Organization</th>
                 <th>Description</th>
-                <th>Organizer ID</th>
                 <th>Created</th>
                 <th></th>
               </tr>
@@ -166,13 +165,13 @@ export function AdminDashboardPage() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="empty-state">
+                  <td colSpan={4} className="empty-state">
                     Loading organizers…
                   </td>
                 </tr>
               ) : filteredOrganizers.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="empty-state">
+                  <td colSpan={4} className="empty-state">
                     No organizers match your search.
                   </td>
                 </tr>
@@ -183,7 +182,6 @@ export function AdminDashboardPage() {
                       <strong>{org.name}</strong>
                     </td>
                     <td>{org.description || '—'}</td>
-                    <td className="mono">{org.id}</td>
                     <td>{new Date(org.createdAt).toLocaleDateString()}</td>
                     <td>
                       <button
@@ -207,10 +205,6 @@ export function AdminDashboardPage() {
           <h2 className="card-title">Authenticated Session</h2>
           <p className="card-subtitle">Active HttpOnly cookie session details.</p>
           <div className="kv-list">
-            <div className="kv-row">
-              <span className="kv-key">User ID</span>
-              <span className="kv-val mono">{user.userID}</span>
-            </div>
             <div className="kv-row">
               <span className="kv-key">Username</span>
               <span className="kv-val">@{user.userName}</span>
@@ -270,10 +264,6 @@ export function AdminDashboardPage() {
               </button>
             </div>
             <div className="kv-list">
-              <div className="kv-row">
-                <span className="kv-key">ID</span>
-                <span className="kv-val mono">{selectedOrganizer.id}</span>
-              </div>
               <div className="kv-row">
                 <span className="kv-key">Name</span>
                 <span className="kv-val">{selectedOrganizer.name}</span>

@@ -6,7 +6,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { ApiError } from '../../services/api';
 import { userService } from '../../services/user';
 import { ROLES, STAFF_ROLES } from '../../types/user';
-import type { Role, User } from '../../types/user';
+import type { FilterRole, User } from '../../types/user';
 import {
   evaluatePasswordPolicy,
   validateEmail,
@@ -21,7 +21,7 @@ export function UsersDirectoryPage() {
   const [listError, setListError] = useState<string | null>(null);
 
   // Filters matching models.UserFilter
-  const [roleFilter, setRoleFilter] = useState<Role | ''>('');
+  const [roleFilter, setRoleFilter] = useState<FilterRole | ''>('');
   const [organizerFilter, setOrganizerFilter] = useState('');
   const [searchFilter, setSearchFilter] = useState('');
   const [appliedOrganizer, setAppliedOrganizer] = useState('');
@@ -266,7 +266,7 @@ export function UsersDirectoryPage() {
             value={roleFilter}
             onChange={(e) => {
               setLoading(true);
-              setRoleFilter(e.target.value as Role | '');
+              setRoleFilter(e.target.value as FilterRole | '');
               setPage(1);
             }}
             aria-label="Filter by role"
