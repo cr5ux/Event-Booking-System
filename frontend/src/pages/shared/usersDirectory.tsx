@@ -63,7 +63,7 @@ export function UsersDirectoryPage() {
       })
       .then((result) => {
         if (!active) return;
-        setUsers(result);
+        setUsers(result.filter((u) => u.role !== 'attendee'));
         setListError(null);
       })
       .catch((err: unknown) => {
@@ -272,7 +272,7 @@ export function UsersDirectoryPage() {
             aria-label="Filter by role"
           >
             <option value="">All roles</option>
-            {ROLES.map((role) => (
+            {ROLES.filter((role) => role !== 'attendee').map((role) => (
               <option key={role} value={role}>
                 {role}
               </option>

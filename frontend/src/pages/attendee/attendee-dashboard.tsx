@@ -5,8 +5,10 @@ import { useAuth } from '../../hooks/useAuth';
 import { ApiError } from '../../services/api';
 import { authService } from '../../services/auth';
 import { organizerService } from '../../services/organizer';
+import { ticketService } from '../../services/ticket';
 import type { HealthResponse } from '../../types/api';
 import type { Organizer } from '../../types/organizer';
+import type { AttendanceSummary } from '../../types/ticket';
 
 export function AttendeeDashboardPage() {
   const { user, clearSession } = useAuth();
@@ -14,6 +16,7 @@ export function AttendeeDashboardPage() {
 
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [organizers, setOrganizers] = useState<Organizer[]>([]);
+  const [attendance, setAttendance] = useState<AttendanceSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -40,10 +43,11 @@ export function AttendeeDashboardPage() {
   useEffect(() => {
     let active = true;
 
-    organizerService.listOrganizers()
-          .then((list) => {
+    Promise.all([organizerService.listOrganizers(), ticketService.getAttendance()])
+          .then(([list, attendanceData]) => {
             if (!active) return;
             setOrganizers(list);
+            setAttendance(attendanceData);
             setError(null);
           })
       .catch((err: unknown) => {
@@ -143,11 +147,37 @@ export function AttendeeDashboardPage() {
         ) : filteredOrganizers.length === 0 ? (
           <div className="empty-state">No organizers matched your search.</div>
         ) : (
-          <div className="grid-2">
+          <div className="org-grid">
             {filteredOrganizers.map((org) => (
-              <article key={org.id} className="card" style={{ padding: 18 }}>
-                <div className="field-label-row" style={{ marginBottom: 8 }}>
-                  <h3 style={{ fontSize: '1rem' }}>{org.name}</h3>
+              <article key={org.id} className="org-card">
+                <div className="org-card-top">
+                  <div className="org-card-icon" aria-hidden="true">
+                    <svg
+                      width="22"
+                      height="22"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M3 21h18" />
+                      <path d="M5 21V7l7-4 7 4v14" />
+                      <path d="M9 9h.01M15 9h.01M9 13h.01M15 13h.01M10 21v-4h4v4" />
+                    </svg>
+                  </div>
+                  <div className="org-card-title-wrap">
+                    <h3 className="org-card-title">{org.name}</h3>
+                    <p className="org-card-desc">
+                      {org.description || 'No description provided.'}
+                    </p>
+                  </div>
+                </div>
+                <div className="org-card-footer">
+                  <span className="field-hint">
+                    Joined {new Date(org.createdAt).toLocaleDateString()}
+                  </span>
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
@@ -156,12 +186,6 @@ export function AttendeeDashboardPage() {
                     Details
                   </button>
                 </div>
-                <p style={{ fontSize: '0.88rem', marginBottom: 10 }}>
-                  {org.description || 'No description provided.'}
-                </p>
-                <span className="field-hint">
-                  Joined {new Date(org.createdAt).toLocaleDateString()}
-                </span>
               </article>
             ))}
           </div>
@@ -170,49 +194,83 @@ export function AttendeeDashboardPage() {
 
       <div className="grid-2">
         <section className="card">
-          <h2 className="card-title">My Attendee Session</h2>
+          <h2 className="card-title">My Attendance</h2>
           <p className="card-subtitle">
-            Identity details returned by your active cookie-backed session.
+            Events where your ticket pass was validly scanned at the gate.
           </p>
-          <div className="kv-list">
-            <div className="kv-row">
-              <span className="kv-key">Username</span>
-              <span className="kv-val">@{user.userName}</span>
-            </div>
-            <div className="kv-row">
-              <span className="kv-key">Email</span>
-              <span className="kv-val">{user.email}</span>
-            </div>
-            <div className="kv-row">
-              <span className="kv-key">Role</span>
-              <span className="kv-val">
-                <span className={`badge badge-role-${user.role}`}>{user.role}</span>
+          {loading ? (
+            <div className="empty-state">Loading attendance…</div>
+          ) : !attendance || attendance.records.length === 0 ? (
+            <div className="alert alert-info">
+              <span>
+                No valid gate check-ins recorded yet. Book a ticket in{' '}
+                <Link to="/my-tickets">My Tickets</Link> to get your check-in pass.
               </span>
             </div>
-          </div>
+          ) : (
+            <div className="kv-list">
+              <div className="kv-row">
+                <span className="kv-key">Attended Check-Ins</span>
+                <span className="kv-val">
+                  {attendance.total_valid_scans} pass(es) · {attendance.checked_in_tickets}{' '}
+                  ticket(s)
+                </span>
+              </div>
+              {attendance.records.slice(0, 4).map((rec) => (
+                <div key={rec.scan_id} className="kv-row">
+                  <span className="kv-key">
+                    {rec.event_title} (<span className="mono">{rec.ticket_code}</span>)
+                  </span>
+                  <span className="kv-val">
+                    {new Date(rec.scanned_at).toLocaleString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
 
         <section className="card">
           <h2 className="card-title">Account &amp; Tickets</h2>
           <p className="card-subtitle">
-            Manage your account security and upcoming attendee capabilities.
+            Manage your account security and attendee passes.
           </p>
           <div className="form-stack">
-            <div className="alert alert-info">
-              <span>
-                Public event discovery and QR ticket booking will appear here once those
-                backend endpoints are enabled.
-              </span>
-            </div>
+            <Link to="/my-tickets" className="btn btn-primary">
+              Open My Tickets &amp; Bookings
+            </Link>
             <Link to="/organizers" className="btn btn-secondary">
               Open Organizers Directory
             </Link>
-            <Link to="/security" className="btn btn-primary">
+            <Link to="/security" className="btn btn-secondary">
               Update Account Password
             </Link>
           </div>
         </section>
       </div>
+
+      <section className="card">
+        <h2 className="card-title">My Attendee Session</h2>
+        <p className="card-subtitle">
+          Identity details returned by your active cookie-backed session.
+        </p>
+        <div className="kv-list">
+          <div className="kv-row">
+            <span className="kv-key">Username</span>
+            <span className="kv-val">@{user.userName}</span>
+          </div>
+          <div className="kv-row">
+            <span className="kv-key">Email</span>
+            <span className="kv-val">{user.email}</span>
+          </div>
+          <div className="kv-row">
+            <span className="kv-key">Role</span>
+            <span className="kv-val">
+              <span className={`badge badge-role-${user.role}`}>{user.role}</span>
+            </span>
+          </div>
+        </div>
+      </section>
 
       {selectedOrganizer && (
         <div

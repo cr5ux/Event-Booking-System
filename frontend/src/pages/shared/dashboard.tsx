@@ -125,10 +125,45 @@ export function DashboardPage() {
               Update account password
             </Link>
 
+            {user.role === 'attendee' && (
+              <Link to="/my-tickets" className="btn btn-secondary">
+                My Tickets &amp; Bookings
+              </Link>
+            )}
+
+            {user.role === 'admin' && (
+              <>
+                <Link to="/admin/events" className="btn btn-secondary">
+                  Platform Events &amp; Gate Scans
+                </Link>
+                <Link to="/admin/users" className="btn btn-secondary">
+                  Platform Users Directory
+                </Link>
+                <Link to="/tickets" className="btn btn-secondary">
+                  Tickets &amp; Payments Overview
+                </Link>
+              </>
+            )}
+
+            {user.role === 'pos' && (
+              <Link to="/pos" className="btn btn-secondary">
+                Open POS Counter
+              </Link>
+            )}
+
+            {user.role === 'scanner' && (
+              <Link to="/scanner" className="btn btn-secondary">
+                Open Gate Scanner
+              </Link>
+            )}
+
             {user.role === 'organizer' && (
               <>
                 <Link to="/events" className="btn btn-secondary">
                   Manage Events
+                </Link>
+                <Link to="/tickets" className="btn btn-secondary">
+                  Tickets &amp; Payments
                 </Link>
                 <Link to="/organization" className="btn btn-secondary">
                   Organization &amp; Members
