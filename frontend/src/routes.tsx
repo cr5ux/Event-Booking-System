@@ -2,7 +2,10 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { useAuth } from './hooks/useAuth';
 import AdminDashboardPage from './pages/admin/admin-dashboard';
+import AdminEventsPage from './pages/admin/adminEventsPage';
+import AdminUsersPage from './pages/admin/adminUsersPage';
 import AttendeeDashboardPage from './pages/attendee/attendee-dashboard';
+import AttendeeTicketsPage from './pages/attendee/attendeeTicketsPage';
 import ForgetPasswordPage from './pages/auth/forgetPassword';
 import LoginPage from './pages/auth/login';
 import OrganizerSignupPage from './pages/auth/organizerSignup';
@@ -12,9 +15,12 @@ import MemberDashboardPage from './pages/member/member-dashboard';
 import EventDetailPage from './pages/member/organizer/eventDetailPage';
 import EventsPage from './pages/member/organizer/eventsPage';
 import OrganizationPage from './pages/member/organizer/organizationPage';
+import POSPage from './pages/member/pos/posPage';
+import ScannerPage from './pages/member/scanner/scannerPage';
 import ChangePasswordPage from './pages/shared/changePassword';
 import DashboardPage from './pages/shared/dashboard';
 import OrganizersDirectoryPage from './pages/shared/organizersDirectory';
+import TicketsAndPaymentsPage from './pages/shared/ticketsAndPaymentsPage';
 import UsersDirectoryPage from './pages/shared/usersDirectory';
 import { getDashboardPath } from './utils/navigation';
 
@@ -56,6 +62,22 @@ export function AppRoutes() {
           }
         />
         <Route
+          path="/admin/events"
+          element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <AdminEventsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/users"
+          element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <AdminUsersPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/attendee/dashboard"
           element={
             <ProtectedRoute allowedRoles={['attendee']}>
@@ -76,6 +98,16 @@ export function AppRoutes() {
           element={
             <ProtectedRoute>
               <RoleDashboardRedirect />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Attendee routes */}
+        <Route
+          path="/my-tickets"
+          element={
+            <ProtectedRoute allowedRoles={['attendee']}>
+              <AttendeeTicketsPage />
             </ProtectedRoute>
           }
         />
@@ -114,7 +146,33 @@ export function AppRoutes() {
           }
         />
 
+        {/* POS & Scanner routes */}
+        <Route
+          path="/pos"
+          element={
+            <ProtectedRoute allowedRoles={['pos']}>
+              <POSPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/scanner"
+          element={
+            <ProtectedRoute allowedRoles={['scanner']}>
+              <ScannerPage />
+            </ProtectedRoute>
+          }
+        />
+
         {/* Shared authenticated routes */}
+        <Route
+          path="/tickets"
+          element={
+            <ProtectedRoute allowedRoles={['organizer', 'admin']}>
+              <TicketsAndPaymentsPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/organizers"
           element={

@@ -1,4 +1,9 @@
-import type { CreateOrganizerInput, Organizer, UpdateOrganizerInput } from '../types/organizer';
+import type {
+  CreateOrganizerInput,
+  Organizer,
+  OrganizerFinancialReport,
+  UpdateOrganizerInput,
+} from '../types/organizer';
 import type { CreateUserInput, User } from '../types/user';
 import { apiRequest } from './api';
 
@@ -42,6 +47,16 @@ export const organizerService = {
       method: 'GET',
     });
     return res.data ?? [];
+  },
+
+  async getFinancialReport(): Promise<OrganizerFinancialReport> {
+    const res = await apiRequest<OrganizerFinancialReport>('/organizer/financial-report', {
+      method: 'GET',
+    });
+    if (!res.data) {
+      throw new Error('Organizer financial report not returned.');
+    }
+    return res.data;
   },
 
   async registerOrganizerStaff(input: CreateUserInput): Promise<User> {

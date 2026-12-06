@@ -82,8 +82,18 @@ func (h *EventHandler) CompleteEvent(c *gin.Context) {
 func (h *EventHandler) ListEventsByOrganizer(c *gin.Context) {
 
 	organizerID := c.GetString(middleware.ContextOrganizer)
+	actorRole := c.GetString(middleware.ContextRole)
 
-	events, err := h.eventService.ListEventsByOrganizer(c.Request.Context(), organizerID)
+	var (
+		events []models.Event
+		err    error
+	)
+
+	if models.Role(actorRole) == models.RoleAttendee {
+		events, err = h.eventService.ListPublishedEvents(c.Request.Context())
+	} else {
+		events, err = h.eventService.ListEventsByOrganizer(c.Request.Context(), organizerID)
+	}
 	if err != nil {
 		h.response.SendError(c, utils.DomainStatus(err), models.AuditActionFetchFailure, err.Error(), nil)
 		return

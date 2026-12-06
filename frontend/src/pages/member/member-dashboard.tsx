@@ -6,9 +6,11 @@ import { ApiError } from '../../services/api';
 import { authService } from '../../services/auth';
 import { eventService } from '../../services/event';
 import { organizerService } from '../../services/organizer';
+import { ticketService } from '../../services/ticket';
 import type { HealthResponse } from '../../types/api';
 import type { Event } from '../../types/event';
-import type { Organizer } from '../../types/organizer';
+import type { Organizer, OrganizerFinancialReport } from '../../types/organizer';
+import type { AttendanceSummary } from '../../types/ticket';
 import type { User } from '../../types/user';
 
 const MEMBER_SUBTITLES: Record<string, string> = {
@@ -25,6 +27,8 @@ export function MemberDashboardPage() {
     const [organizer, setOrganizer] = useState<Organizer | null>(null);
     const [events, setEvents] = useState<Event[]>([]);
     const [members, setMembers] = useState<User[]>([]);
+    const [attendance, setAttendance] = useState<AttendanceSummary | null>(null);
+    const [financialReport, setFinancialReport] = useState<OrganizerFinancialReport | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
@@ -53,10 +57,12 @@ export function MemberDashboardPage() {
             try {
                 if (user.role === 'organizer') {
 
-                    const [orgData, eventsData, membersData] = await Promise.all([
+                    const [orgData, eventsData, membersData, attendanceData, reportData] = await Promise.all([
                         organizerService.getOrganizer(user.organizerID || 'current'),
                         eventService.listEvents(),
                         organizerService.getOrganizerMembers(),
+                        ticketService.getAttendance(),
+                        organizerService.getFinancialReport(),
                     ]);
 
                     if (!active) return;
@@ -64,13 +70,19 @@ export function MemberDashboardPage() {
                     setOrganizer(orgData);
                     setEvents(eventsData);
                     setMembers(membersData);
+                    setAttendance(attendanceData);
+                    setFinancialReport(reportData);
 
                 } else {
-                    // for pos and scanner: GET /api/organizer is accessible to all authenticated roles
-                    const organizers = await organizerService.listOrganizers();
+                    // for pos and scanner: GET /api/organizer and /api/ticket-scans/attendance are role-scoped
+                    const [organizers, attendanceData] = await Promise.all([
+                        organizerService.listOrganizers(),
+                        ticketService.getAttendance(),
+                    ]);
                     if (!active) return;
                     const matched = organizers.find((o) => o.id === user.organizerID) ?? null;
                     setOrganizer(matched);
+                    setAttendance(attendanceData);
                 }
 
                 setError(null);
@@ -179,13 +191,82 @@ export function MemberDashboardPage() {
                         </section>
 
                         <section className="card">
-                            <div className="stat-label">Team Members</div>
-                            <div className="stat-value">{loading ? '…' : members.length}</div>
+                            <div className="stat-label">Team &amp; Attendance</div>
+                            <div className="stat-value">{loading ? '…' : (attendance?.checked_in_tickets ?? 0)}</div>
                             <div className="stat-hint">
-                                {staffCounts.pos} POS · {staffCounts.scanner} Scanner
+                                {attendance?.total_valid_scans ?? 0} valid scans · {members.length} team ({staffCounts.pos} POS, {staffCounts.scanner} Scanner)
                             </div>
                         </section>
                     </div>
+
+                    <section className="card">
+                        <div className="page-header" style={{ marginBottom: 14 }}>
+                            <div>
+                                <h2 className="card-title">Financial Report</h2>
+                                <p className="card-subtitle" style={{ marginBottom: 0 }}>
+                                    Sales breakdown, verified payments, platform fees, and net income for your events.
+                                </p>
+                            </div>
+                            <Link to="/member/events" className="btn btn-secondary btn-sm">
+                                Manage Events
+                            </Link>
+                        </div>
+                        <div className="grid-3">
+                            <div>
+                                <div className="stat-label">Total Tickets Sold</div>
+                                <div className="stat-value">
+                                    {loading ? '…' : (financialReport?.total_tickets_sold ?? 0)}
+                                </div>
+                                <div className="stat-hint">
+                                    {financialReport?.total_events ?? events.length} events ·{' '}
+                                    {financialReport?.published_events ?? eventStats.published} published
+                                </div>
+                            </div>
+                            <div>
+                                <div className="stat-label">Online Sales</div>
+                                <div className="stat-value">
+                                    {loading ? '…' : (financialReport?.online_revenue ?? 0).toFixed(2)}
+                                </div>
+                                <div className="stat-hint">
+                                    {financialReport?.online_tickets_sold ?? 0} ticket(s) sold online
+                                </div>
+                            </div>
+                            <div>
+                                <div className="stat-label">Point-of-Sale (POS) Sales</div>
+                                <div className="stat-value">
+                                    {loading ? '…' : (financialReport?.pos_revenue ?? 0).toFixed(2)}
+                                </div>
+                                <div className="stat-hint">
+                                    {financialReport?.pos_tickets_sold ?? 0} ticket(s) sold at POS
+                                </div>
+                            </div>
+                            <div>
+                                <div className="stat-label">Gross Ticket Revenue</div>
+                                <div className="stat-value">
+                                    {loading ? '…' : (financialReport?.gross_revenue ?? 0).toFixed(2)}
+                                </div>
+                                <div className="stat-hint">
+                                    Verified revenue: {(financialReport?.verified_revenue ?? 0).toFixed(2)}
+                                </div>
+                            </div>
+                            <div>
+                                <div className="stat-label">
+                                    Platform Fees ({(financialReport?.platform_fee_percent ?? 0).toFixed(1)}%)
+                                </div>
+                                <div className="stat-value">
+                                    {loading ? '…' : (financialReport?.platform_fees ?? 0).toFixed(2)}
+                                </div>
+                                <div className="stat-hint">Configured platform fee rate</div>
+                            </div>
+                            <div>
+                                <div className="stat-label">Net Income</div>
+                                <div className="stat-value">
+                                    {loading ? '…' : (financialReport?.net_income ?? 0).toFixed(2)}
+                                </div>
+                                <div className="stat-hint">Gross ticket revenue minus platform fees</div>
+                            </div>
+                        </div>
+                    </section>
 
                     <section className="card">
                         <div className="page-header" style={{ marginBottom: 12 }}>
@@ -267,6 +348,16 @@ export function MemberDashboardPage() {
                                     {loading ? 'Loading…' : organizer?.name || 'Assigned Organizer'}
                                 </span>
                             </div>
+                            <div className="kv-row">
+                                <span className="kv-key">
+                                    {user.role === 'pos' ? 'POS Sales Checked In' : 'Valid Gate Scans'}
+                                </span>
+                                <span className="kv-val">
+                                    {loading
+                                        ? '…'
+                                        : `${attendance?.checked_in_tickets ?? 0} ticket(s) (${attendance?.total_valid_scans ?? 0} scan(s))`}
+                                </span>
+                            </div>
                             {organizer?.description && (
                                 <div className="kv-row">
                                     <span className="kv-key">Description</span>
@@ -274,12 +365,13 @@ export function MemberDashboardPage() {
                                 </div>
                             )}
                         </div>
-                        <div className="alert alert-info">
-                            <span>
-                                {user.role === 'pos'
-                                    ? 'Point-of-sale ticket issuance endpoints are not yet exposed by the backend. Your staff session is active and verified.'
-                                    : 'QR ticket scan and check-in endpoints are not yet exposed by the backend. Your staff session is active and verified.'}
-                            </span>
+                        <div className="action-row">
+                            <Link
+                                to={user.role === 'pos' ? '/pos' : '/scanner'}
+                                className="btn btn-primary"
+                            >
+                                {user.role === 'pos' ? 'Open POS Counter' : 'Open Gate Scanner'}
+                            </Link>
                         </div>
                     </div>
                 </section>
@@ -332,6 +424,9 @@ export function MemberDashboardPage() {
                                 <Link to="/events" className="btn btn-primary">
                                     Manage Events &amp; Staff Assignments
                                 </Link>
+                                <Link to="/tickets" className="btn btn-secondary">
+                                    Tickets &amp; Payment Verification
+                                </Link>
                                 <Link to="/organization" className="btn btn-secondary">
                                     Organization Profile &amp; Members
                                 </Link>
@@ -340,9 +435,17 @@ export function MemberDashboardPage() {
                                 </Link>
                             </>
                         ) : (
-                            <Link to="/organizers" className="btn btn-secondary">
-                                Browse Organizers Directory
-                            </Link>
+                            <>
+                                <Link
+                                    to={user.role === 'pos' ? '/pos' : '/scanner'}
+                                    className="btn btn-primary"
+                                >
+                                    {user.role === 'pos' ? 'Open POS Counter' : 'Open Gate Scanner'}
+                                </Link>
+                                <Link to="/organizers" className="btn btn-secondary">
+                                    Browse Organizers Directory
+                                </Link>
+                            </>
                         )}
                         <Link to="/security" className="btn btn-secondary">
                             Update Account Password

@@ -29,3 +29,18 @@ type OrganizerUser struct {
 	Email    string `json:"email" binding:"required,email"`
 	Password string `json:"password" binding:"required"`
 }
+
+type OrganizerFinancialReport struct {
+	TotalEvents        int64   `json:"total_events"`
+	PublishedEvents    int64   `json:"published_events"`
+	TotalTicketsSold   int64   `json:"total_tickets_sold"`
+	OnlineTicketsSold  int64   `json:"online_tickets_sold"`
+	POSTicketsSold     int64   `json:"pos_tickets_sold"`
+	OnlineRevenue      float64 `json:"online_revenue"`
+	POSRevenue         float64 `json:"pos_revenue"`
+	GrossRevenue       float64 `json:"gross_revenue"`
+	VerifiedRevenue    float64 `json:"verified_revenue"`
+	PlatformFeePercent float64 `json:"platform_fee_percent"`
+	PlatformFees       float64 `json:"platform_fees"`
+	NetIncome          float64 `json:"net_income"`
+}

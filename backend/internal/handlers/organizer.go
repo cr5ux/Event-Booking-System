@@ -79,3 +79,15 @@ func (h *OrganizerHandler) GetOrganizer(c *gin.Context) {
 
 	h.response.SendSuccess(c, http.StatusOK, organizer, models.AuditActionFetchSuccess)
 }
+
+func (h *OrganizerHandler) GetFinancialReport(c *gin.Context) {
+	organizerID := c.GetString(middleware.ContextOrganizer)
+
+	report, err := h.organizerService.GetFinancialReport(c.Request.Context(), organizerID)
+	if err != nil {
+		h.response.SendError(c, utils.DomainStatus(err), models.AuditActionFetchFailure, err.Error(), nil)
+		return
+	}
+
+	h.response.SendSuccess(c, http.StatusOK, report, models.AuditActionFetchSuccess)
+}

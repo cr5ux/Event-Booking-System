@@ -2,18 +2,24 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AppLayout } from '../../components/AppLayout';
 import { useAuth } from '../../hooks/useAuth';
+import { adminService } from '../../services/admin';
 import { ApiError } from '../../services/api';
 import { authService } from '../../services/auth';
 import { organizerService } from '../../services/organizer';
+import { ticketService } from '../../services/ticket';
+import type { AdminOverview } from '../../types/admin';
 import type { HealthResponse } from '../../types/api';
 import type { Organizer } from '../../types/organizer';
+import type { AttendanceSummary } from '../../types/ticket';
 
 export function AdminDashboardPage() {
   const { user, clearSession } = useAuth();
   const navigate = useNavigate();
 
   const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [organizers, setOrganizers] = useState<Organizer[]>([]);
+  const [attendance, setAttendance] = useState<AttendanceSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -37,11 +43,16 @@ export function AdminDashboardPage() {
 
   useEffect(() => {
     let active = true;
-    organizerService
-      .listOrganizers()
-      .then((list) => {
+    Promise.all([
+      adminService.getOverview(),
+      organizerService.listOrganizers(),
+      ticketService.getAttendance(),
+    ])
+      .then(([overviewData, orgList, attendanceData]) => {
         if (!active) return;
-        setOrganizers(list);
+        setOverview(overviewData);
+        setOrganizers(orgList);
+        setAttendance(attendanceData);
         setError(null);
       })
       .catch((err: unknown) => {
@@ -51,7 +62,7 @@ export function AdminDashboardPage() {
           navigate('/login', { replace: true });
           return;
         }
-        setError(err instanceof ApiError ? err.message : 'Failed to load organizers.');
+        setError(err instanceof ApiError ? err.message : 'Failed to load admin overview.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -68,8 +79,7 @@ export function AdminDashboardPage() {
     return organizers.filter(
       (org) =>
         org.name.toLowerCase().includes(query) ||
-        org.description.toLowerCase().includes(query) ||
-        org.id.toLowerCase().includes(query),
+        org.description.toLowerCase().includes(query),
     );
   }, [organizers, search]);
 
@@ -80,7 +90,7 @@ export function AdminDashboardPage() {
       <div className="page-header">
         <div>
           <h1>Admin Dashboard</h1>
-          <p>Platform oversight, registered organizers, and system health monitoring.</p>
+          <p>Platform oversight across organizers, users, events, ticket sales, and check-ins.</p>
         </div>
         <div className="action-row">
           {health && (
@@ -100,8 +110,8 @@ export function AdminDashboardPage() {
           >
             Refresh
           </button>
-          <Link to="/security" className="btn btn-primary btn-sm">
-            Security Settings
+          <Link to="/admin/events" className="btn btn-primary btn-sm">
+            Platform Events
           </Link>
         </div>
       </div>
@@ -109,32 +119,139 @@ export function AdminDashboardPage() {
       <div className="grid-3">
         <section className="card">
           <div className="stat-label">Registered Organizers</div>
-          <div className="stat-value">{loading ? '…' : organizers.length}</div>
-          <div className="stat-hint">Active organization records in PostgreSQL</div>
+          <div className="stat-value">
+            {loading ? '…' : (overview?.organizers_count ?? organizers.length)}
+          </div>
+          <div className="stat-hint">
+            <Link to="/organizers">Open Organizers Directory</Link>
+          </div>
         </section>
 
         <section className="card">
-          <div className="stat-label">Signed-In Role</div>
-          <div className="stat-value" style={{ fontSize: '1.3rem' }}>
-            <span className={`badge badge-role-${user.role}`}>{user.role}</span>
+          <div className="stat-label">Platform Users</div>
+          <div className="stat-value">{loading ? '…' : (overview?.users_count ?? 0)}</div>
+          <div className="stat-hint">
+            <Link to="/admin/users">Browse All Users</Link>
           </div>
-          <div className="stat-hint">Session for @{user.userName}</div>
         </section>
 
         <section className="card">
-          <div className="stat-label">Database Status</div>
-          <div className="stat-value" style={{ fontSize: '1.3rem', textTransform: 'capitalize' }}>
-            {health ? health.database : 'Checking…'}
+          <div className="stat-label">Events</div>
+          <div className="stat-value">{loading ? '…' : (overview?.events_count ?? 0)}</div>
+          <div className="stat-hint">
+            {overview?.published_events_count ?? 0} published ·{' '}
+            <Link to="/admin/events">Inspect Events</Link>
           </div>
-          <div className="stat-hint">Reported by GET /api/health</div>
+        </section>
+
+        <section className="card">
+          <div className="stat-label">Ticket Purchases</div>
+          <div className="stat-value">
+            {loading ? '…' : (overview?.purchases_count ?? 0)}
+          </div>
+          <div className="stat-hint">
+            {overview?.confirmed_purchases_count ?? 0} confirmed ·{' '}
+            <Link to="/tickets">View Purchases</Link>
+          </div>
+        </section>
+
+        <section className="card">
+          <div className="stat-label">Verified Revenue</div>
+          <div className="stat-value">
+            {loading ? '…' : (overview?.verified_revenue ?? 0).toFixed(2)}
+          </div>
+          <div className="stat-hint">
+            {overview?.pending_payments_count ?? 0} pending payment(s)
+          </div>
+        </section>
+
+        <section className="card">
+          <div className="stat-label">Attendance (Valid Scans)</div>
+          <div className="stat-value">
+            {loading ? '…' : (attendance?.checked_in_tickets ?? 0)}
+          </div>
+          <div className="stat-hint">
+            {attendance?.total_valid_scans ?? 0} valid / {overview?.scans_count ?? 0} total scans ·{' '}
+            <Link to="/admin/events">View Attendance</Link>
+          </div>
         </section>
       </div>
 
       <section className="card">
-        <h2 className="card-title">Registered Organizers</h2>
-        <p className="card-subtitle">
-          All organizations loaded from <code>GET /api/organizer</code>.
-        </p>
+        <div className="page-header" style={{ marginBottom: 14 }}>
+          <div>
+            <h2 className="card-title">Platform Financial Report</h2>
+            <p className="card-subtitle" style={{ marginBottom: 0 }}>
+              Ticket sales by channel, gross revenue, verified payments, platform fees, and net revenue.
+            </p>
+          </div>
+        </div>
+        <div className="grid-3">
+          <div>
+            <div className="stat-label">Total Tickets Sold</div>
+            <div className="stat-value">{loading ? '…' : (overview?.total_tickets_sold ?? 0)}</div>
+            <div className="stat-hint">
+              {overview?.events_count ?? 0} total events · {overview?.published_events_count ?? 0} published
+            </div>
+          </div>
+          <div>
+            <div className="stat-label">Online Sales</div>
+            <div className="stat-value">
+              {loading ? '…' : (overview?.online_revenue ?? 0).toFixed(2)}
+            </div>
+            <div className="stat-hint">
+              {overview?.online_tickets_sold ?? 0} ticket(s) sold online
+            </div>
+          </div>
+          <div>
+            <div className="stat-label">Point-of-Sale (POS) Sales</div>
+            <div className="stat-value">
+              {loading ? '…' : (overview?.pos_revenue ?? 0).toFixed(2)}
+            </div>
+            <div className="stat-hint">
+              {overview?.pos_tickets_sold ?? 0} ticket(s) sold at POS
+            </div>
+          </div>
+          <div>
+            <div className="stat-label">Gross Ticket Revenue</div>
+            <div className="stat-value">
+              {loading ? '…' : (overview?.gross_revenue ?? 0).toFixed(2)}
+            </div>
+            <div className="stat-hint">
+              Verified revenue: {(overview?.verified_revenue ?? 0).toFixed(2)}
+            </div>
+          </div>
+          <div>
+            <div className="stat-label">
+              Platform Fees ({(overview?.platform_fee_percent ?? 0).toFixed(1)}%)
+            </div>
+            <div className="stat-value">
+              {loading ? '…' : (overview?.platform_fees ?? 0).toFixed(2)}
+            </div>
+            <div className="stat-hint">Configured platform fee rate</div>
+          </div>
+          <div>
+            <div className="stat-label">Net Revenue</div>
+            <div className="stat-value">
+              {loading ? '…' : (overview?.net_revenue ?? 0).toFixed(2)}
+            </div>
+            <div className="stat-hint">Gross ticket revenue minus platform fees</div>
+          </div>
+        </div>
+      </section>
+
+      <section className="card">
+        <div className="page-header" style={{ marginBottom: 12 }}>
+          <div>
+            <h2 className="card-title">Registered Organizers</h2>
+            <p className="card-subtitle" style={{ marginBottom: 0 }}>
+              All organizations loaded from <code>GET /api/organizer</code>.
+            </p>
+          </div>
+          <Link to="/organizers" className="btn btn-secondary btn-sm">
+            Open Directory
+          </Link>
+        </div>
 
         <div className="toolbar">
           <input
@@ -223,19 +340,22 @@ export function AdminDashboardPage() {
         </section>
 
         <section className="card">
-          <h2 className="card-title">Admin Navigation &amp; Scope</h2>
+          <h2 className="card-title">Admin Quick Navigation</h2>
           <p className="card-subtitle">
-            Platform oversight tools and available backend endpoints for administrators.
+            Platform oversight tools available for your administrator role.
           </p>
           <div className="form-stack">
-            <div className="alert alert-info">
-              <span>
-                Organizer-scoped endpoints (events, user directory, and staff onboarding)
-                are restricted to the <code>organizer</code> role by the backend.
-              </span>
-            </div>
-            <Link to="/organizers" className="btn btn-primary">
-              Open Organizers Directory
+            <Link to="/admin/events" className="btn btn-primary">
+              Platform Events &amp; Gate Scans
+            </Link>
+            <Link to="/admin/users" className="btn btn-secondary">
+              Platform Users Directory
+            </Link>
+            <Link to="/tickets" className="btn btn-secondary">
+              Tickets &amp; Payments Overview
+            </Link>
+            <Link to="/organizers" className="btn btn-secondary">
+              Organizers Directory
             </Link>
             <Link to="/security" className="btn btn-secondary">
               Manage Account Security &amp; Password

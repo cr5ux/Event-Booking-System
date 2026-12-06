@@ -23,3 +23,18 @@ export interface UpdateOrganizerInput {
   description: string;
 }
 
+export interface OrganizerFinancialReport {
+  total_events: number;
+  published_events: number;
+  total_tickets_sold: number;
+  online_tickets_sold: number;
+  pos_tickets_sold: number;
+  online_revenue: number;
+  pos_revenue: number;
+  gross_revenue: number;
+  verified_revenue: number;
+  platform_fee_percent: number;
+  platform_fees: number;
+  net_income: number;
+}
+
