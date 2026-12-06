@@ -52,6 +52,14 @@ func (s *ticketService) CreatePurchase(ctx context.Context, actorID, actorRole s
 			return models.ErrInvalidStatus
 		}
 
+		now := time.Now().UTC()
+		if ticketType.SaleStart != nil && now.Before(*ticketType.SaleStart) {
+			return models.ErrTicketSaleNotActive
+		}
+		if ticketType.SaleEnd != nil && now.After(*ticketType.SaleEnd) {
+			return models.ErrTicketSaleNotActive
+		}
+
 		var event models.Event
 		if err := tx.Where("id = ?", input.EventID).
 			First(&event).Error; err != nil {
@@ -76,8 +84,6 @@ func (s *ticketService) CreatePurchase(ctx context.Context, actorID, actorRole s
 		if ticketType.SoldQuantity+input.Quantity > ticketType.Quantity {
 			return models.ErrTicketSoldOut
 		}
-
-		now := time.Now()
 
 		ticketCode, err := GenerateTicketCode(tx)
 		if err != nil {

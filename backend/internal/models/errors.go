@@ -19,6 +19,7 @@ var (
 	ErrInvalidTicketQuantity    = errors.New("invalid ticket quantity")
 	ErrTicketSoldOut            = errors.New("ticket type is sold out")
 	ErrTicketPurchaseLimit      = errors.New("ticket purchase limit exceeded: maximum 5 tickets per user per ticket type")
+	ErrTicketSaleNotActive      = errors.New("ticket sales are not currently open for this ticket type")
 	ErrInvalidPurchaseChannel   = errors.New("invalid ticket purchase channel")
 	ErrInvalidPaymentType       = errors.New("invalid payment type")
 	ErrInvalidPaymentStatus     = errors.New("invalid payment status")

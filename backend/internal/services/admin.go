@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"math"
 	"strings"
 
 	"event-booking/internal/models"
@@ -17,11 +18,15 @@ type AdminService interface {
 }
 
 type adminService struct {
-	db *gorm.DB
+	db                 *gorm.DB
+	platformFeePercent float64
 }
 
-func NewAdminService(db *gorm.DB) AdminService {
-	return &adminService{db: db}
+func NewAdminService(db *gorm.DB, platformFeePercent float64) AdminService {
+	if platformFeePercent < 0 {
+		platformFeePercent = 0
+	}
+	return &adminService{db: db, platformFeePercent: platformFeePercent}
 }
 
 func (s *adminService) GetOverview(ctx context.Context) (models.AdminOverview, error) {
@@ -61,6 +66,40 @@ func (s *adminService) GetOverview(ctx context.Context) (models.AdminOverview, e
 	if err := db.Model(&models.TicketScan{}).Count(&overview.ScansCount).Error; err != nil {
 		return overview, err
 	}
+
+	type channelTotals struct {
+		Channel models.TicketPurchaseChannel `gorm:"column:channel"`
+		Tickets int64                        `gorm:"column:tickets"`
+		Revenue float64                      `gorm:"column:revenue"`
+	}
+	var totals []channelTotals
+	if err := db.Model(&models.TicketPurchase{}).
+		Where("status != ?", models.TicketStatusCancelled).
+		Select("channel, COALESCE(SUM(quantity), 0) AS tickets, COALESCE(SUM(total_amount), 0) AS revenue").
+		Group("channel").
+		Scan(&totals).Error; err != nil {
+		return overview, err
+	}
+
+	for _, t := range totals {
+		overview.TotalTicketsSold += t.Tickets
+		overview.GrossRevenue += t.Revenue
+		switch t.Channel {
+		case models.TicketPurchaseOnline:
+			overview.OnlineTicketsSold += t.Tickets
+			overview.OnlineRevenue += t.Revenue
+		case models.TicketPurchasePOS:
+			overview.POSTicketsSold += t.Tickets
+			overview.POSRevenue += t.Revenue
+		}
+	}
+
+	overview.GrossRevenue = math.Round(overview.GrossRevenue*100) / 100
+	overview.OnlineRevenue = math.Round(overview.OnlineRevenue*100) / 100
+	overview.POSRevenue = math.Round(overview.POSRevenue*100) / 100
+	overview.PlatformFeePercent = s.platformFeePercent
+	overview.PlatformFees = math.Round(overview.GrossRevenue*(s.platformFeePercent/100)*100) / 100
+	overview.NetRevenue = math.Round((overview.GrossRevenue-overview.PlatformFees)*100) / 100
 
 	return overview, nil
 }

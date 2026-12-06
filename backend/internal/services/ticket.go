@@ -64,6 +64,10 @@ func (s *ticketService) CreateTicketType(ctx context.Context, organizerID string
 		return models.TicketType{}, models.ErrInvalidData
 	}
 
+	if input.SaleStart != nil && input.SaleEnd != nil && !input.SaleEnd.After(*input.SaleStart) {
+		return models.TicketType{}, models.ErrInvalidDate
+	}
+
 	active := true
 	if input.Active != nil {
 		active = *input.Active
@@ -77,6 +81,8 @@ func (s *ticketService) CreateTicketType(ctx context.Context, organizerID string
 		Quantity:    input.Quantity,
 		Description: strings.TrimSpace(input.Description),
 		Active:      active,
+		SaleStart:   input.SaleStart,
+		SaleEnd:     input.SaleEnd,
 	}
 
 	if err := s.db.WithContext(ctx).Create(&value).Error; err != nil {
@@ -128,6 +134,22 @@ func (s *ticketService) UpdateTicketType(ctx context.Context, organizerID string
 
 	if input.Active != nil {
 		updates["active"] = *input.Active
+	}
+
+	effectiveStart := value.SaleStart
+	if input.SaleStart != nil {
+		effectiveStart = input.SaleStart
+		updates["sale_start"] = input.SaleStart
+	}
+
+	effectiveEnd := value.SaleEnd
+	if input.SaleEnd != nil {
+		effectiveEnd = input.SaleEnd
+		updates["sale_end"] = input.SaleEnd
+	}
+
+	if effectiveStart != nil && effectiveEnd != nil && !effectiveEnd.After(*effectiveStart) {
+		return models.ErrInvalidDate
 	}
 
 	updates["updated_at"] = time.Now()

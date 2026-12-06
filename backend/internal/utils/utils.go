@@ -45,6 +45,7 @@ func DomainStatus(err error) int {
 		errors.Is(err, models.ErrCannotBeCompeleted),
 		errors.Is(err, models.ErrTicketSoldOut),
 		errors.Is(err, models.ErrTicketPurchaseLimit),
+		errors.Is(err, models.ErrTicketSaleNotActive),
 		errors.Is(err, models.ErrPaymentAlreadyExists):
 		return http.StatusConflict
 	default:

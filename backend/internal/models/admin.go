@@ -11,6 +11,15 @@ type AdminOverview struct {
 	PendingPaymentsCount    int64   `json:"pending_payments_count"`
 	VerifiedRevenue         float64 `json:"verified_revenue"`
 	ScansCount              int64   `json:"scans_count"`
+	TotalTicketsSold        int64   `json:"total_tickets_sold"`
+	OnlineTicketsSold       int64   `json:"online_tickets_sold"`
+	POSTicketsSold          int64   `json:"pos_tickets_sold"`
+	OnlineRevenue           float64 `json:"online_revenue"`
+	POSRevenue              float64 `json:"pos_revenue"`
+	GrossRevenue            float64 `json:"gross_revenue"`
+	PlatformFeePercent      float64 `json:"platform_fee_percent"`
+	PlatformFees            float64 `json:"platform_fees"`
+	NetRevenue              float64 `json:"net_revenue"`
 }
 
 type AdminEventFilter struct {

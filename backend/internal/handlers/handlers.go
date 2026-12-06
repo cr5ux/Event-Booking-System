@@ -24,7 +24,7 @@ func SetupRoutes(router *gin.Engine, db *gorm.DB, cfg *config.Config) {
 	authService := services.NewAuthService(db, userService, cfg)
 	authHandler := NewAuthHandler(authService)
 
-	organizerService := services.NewOrganizerService(db, userService)
+	organizerService := services.NewOrganizerService(db, userService, cfg.PlatformFeePercent)
 	organizerHandler := NewOrganizerHandler(organizerService)
 
 	eventService := services.NewEventService(db, userService)
@@ -33,7 +33,7 @@ func SetupRoutes(router *gin.Engine, db *gorm.DB, cfg *config.Config) {
 	ticketService := services.NewTicketService(db)
 	ticketHandler := NewTicketHandler(ticketService)
 
-	adminService := services.NewAdminService(db)
+	adminService := services.NewAdminService(db, cfg.PlatformFeePercent)
 	adminHandler := NewAdminHandler(adminService)
 
 	api := router.Group("/api")
@@ -72,6 +72,7 @@ func SetupRoutes(router *gin.Engine, db *gorm.DB, cfg *config.Config) {
 
 			organizer.Use(middleware.RequireRole(models.RoleOrganizer))
 			{
+				organizer.GET("/financial-report", organizerHandler.GetFinancialReport)
 				organizer.GET("/:id", organizerHandler.GetOrganizer)
 				organizer.GET("/members", userHandler.GetOrganizerMembers)
 				organizer.PUT("", organizerHandler.UpdateOrganizer)

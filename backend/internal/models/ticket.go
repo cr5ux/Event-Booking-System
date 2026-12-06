@@ -35,35 +35,41 @@ const (
 )
 
 type TicketType struct {
-	ID           string    `json:"id" gorm:"type:uuid;primaryKey"`
-	EventID      string    `json:"event_id" gorm:"type:uuid;not null;index"`
-	Name         string    `json:"name" gorm:"type:varchar(255);not null"`
-	Price        float64   `json:"price" gorm:"type:numeric(12,2);not null;default:0"`
-	Quantity     int       `json:"quantity" gorm:"not null;default:0"`
-	SoldQuantity int       `json:"sold_quantity" gorm:"not null;default:0"`
-	Description  string    `json:"description" gorm:"type:text"`
-	Active       bool      `json:"active" gorm:"not null;default:true"`
-	CreatedAt    time.Time `json:"created_at" gorm:"not null;autoCreateTime"`
-	UpdatedAt    time.Time `json:"updated_at" gorm:"not null;autoUpdateTime"`
+	ID           string     `json:"id" gorm:"type:uuid;primaryKey"`
+	EventID      string     `json:"event_id" gorm:"type:uuid;not null;index"`
+	Name         string     `json:"name" gorm:"type:varchar(255);not null"`
+	Price        float64    `json:"price" gorm:"type:numeric(12,2);not null;default:0"`
+	Quantity     int        `json:"quantity" gorm:"not null;default:0"`
+	SoldQuantity int        `json:"sold_quantity" gorm:"not null;default:0"`
+	Description  string     `json:"description" gorm:"type:text"`
+	Active       bool       `json:"active" gorm:"not null;default:true"`
+	SaleStart    *time.Time `json:"sale_start,omitempty"`
+	SaleEnd      *time.Time `json:"sale_end,omitempty"`
+	CreatedAt    time.Time  `json:"created_at" gorm:"not null;autoCreateTime"`
+	UpdatedAt    time.Time  `json:"updated_at" gorm:"not null;autoUpdateTime"`
 }
 
 type CreateTicketTypeInput struct {
-	EventID string `json:"event_id" binding:"required"`
-	Name        string  `json:"name" binding:"required"`
-	Price       float64 `json:"price" binding:"gte=0"`
-	Quantity    int     `json:"quantity" binding:"required,gte=0"`
-	Description string  `json:"description"`
-	Active      *bool   `json:"active,omitempty"`
+	EventID     string     `json:"event_id" binding:"required"`
+	Name        string     `json:"name" binding:"required"`
+	Price       float64    `json:"price" binding:"gte=0"`
+	Quantity    int        `json:"quantity" binding:"required,gte=0"`
+	Description string     `json:"description"`
+	Active      *bool      `json:"active,omitempty"`
+	SaleStart   *time.Time `json:"sale_start,omitempty"`
+	SaleEnd     *time.Time `json:"sale_end,omitempty"`
 }
 
 type UpdateTicketTypeInput struct {
-	EventID      string   `json:"event_id" binding:"required"`
-	TicketTypeID string   `json:"ticket_type_id" binding:"required"`
-	Name         *string  `json:"name,omitempty"`
-	Price        *float64 `json:"price,omitempty"`
-	Quantity     *int     `json:"quantity,omitempty"`
-	Description  *string  `json:"description,omitempty"`
-	Active       *bool    `json:"active,omitempty"`
+	EventID      string     `json:"event_id" binding:"required"`
+	TicketTypeID string     `json:"ticket_type_id" binding:"required"`
+	Name         *string    `json:"name,omitempty"`
+	Price        *float64   `json:"price,omitempty"`
+	Quantity     *int       `json:"quantity,omitempty"`
+	Description  *string    `json:"description,omitempty"`
+	Active       *bool      `json:"active,omitempty"`
+	SaleStart    *time.Time `json:"sale_start,omitempty"`
+	SaleEnd      *time.Time `json:"sale_end,omitempty"`
 }
 
 type TicketPurchase struct {
