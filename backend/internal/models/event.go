@@ -19,7 +19,7 @@ type Event struct {
 	Title       string      `json:"title" gorm:"type:varchar(255);not null"`
 	Description string      `json:"description" gorm:"type:text"`
 	Venue       string      `json:"venue" gorm:"type:varchar(255);not null"`
-	Staff       []string    `json:"staff" gorm:"type:jsonb;not null"`
+	Staff       []string    `json:"staff" gorm:"type:jsonb;serializer:json;not null"`
 	StartTime   time.Time   `json:"start_time" gorm:"not null"`
 	EndTime     time.Time   `json:"end_time" gorm:"not null"`
 	ImageURL    *string     `json:"image_url,omitempty" gorm:"type:text"`

@@ -64,9 +64,10 @@ func (h *TicketHandler) UpdateTicketType(c *gin.Context) {
 
 func (h *TicketHandler) ListTicketTypes(c *gin.Context) {
 	organizerID := c.GetString(middleware.ContextOrganizer)
+	actorRole := c.GetString(middleware.ContextRole)
 	eventID := c.Param("eventID")
 
-	tickets, err := h.ticketService.ListTicketTypes(c.Request.Context(), organizerID, eventID)
+	tickets, err := h.ticketService.ListTicketTypes(c.Request.Context(), organizerID, actorRole, eventID)
 	if err != nil {
 		h.response.SendError(c, utils.DomainStatus(err), models.AuditActionFetchFailure, err.Error(), nil)
 		return

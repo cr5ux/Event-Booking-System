@@ -174,3 +174,173 @@ func (s *ticketService) ScanTicket(
 
 	return scan, err
 }
+
+func (s *ticketService) ListScannerScans(
+	ctx context.Context,
+	scannerID string,
+	actorRole string,
+) ([]models.TicketScan, error) {
+	if models.Role(actorRole) != models.RoleScanner {
+		return nil, models.ErrForbidden
+	}
+
+	var scans []models.TicketScan
+	if err := s.db.WithContext(ctx).
+		Where("scanner_id = ?", scannerID).
+		Order("scanned_at DESC").
+		Limit(100).
+		Find(&scans).Error; err != nil {
+		return nil, err
+	}
+	if scans == nil {
+		scans = []models.TicketScan{}
+	}
+	return scans, nil
+}
+
+func (s *ticketService) GetAttendance(
+	ctx context.Context,
+	userID string,
+	organizerID string,
+	actorRole string,
+	eventID string,
+) (models.AttendanceSummary, error) {
+	summary := models.AttendanceSummary{
+		ByEvent: []models.EventAttendanceSummary{},
+		Records: []models.AttendanceRecord{},
+	}
+
+	query := s.db.WithContext(ctx).
+		Table("ticket_scans").
+		Joins("INNER JOIN ticket_purchases ON ticket_purchases.id = ticket_scans.purchase_id").
+		Joins("INNER JOIN events ON events.id = ticket_scans.event_id").
+		Where("ticket_scans.status = ?", models.TicketScanStatusValid)
+
+	if trimmedEventID := strings.TrimSpace(eventID); trimmedEventID != "" {
+		query = query.Where("ticket_scans.event_id = ?", trimmedEventID)
+	}
+
+	switch models.Role(actorRole) {
+	case models.RoleAdmin:
+		// Platform-wide attendance across all events.
+	case models.RoleOrganizer:
+		query = query.Where("events.organizer_id = ?", organizerID)
+	case models.RolePOS:
+		query = query.Where("ticket_purchases.sold_by_id = ?", userID)
+	case models.RoleScanner:
+		query = query.Where("ticket_scans.scanner_id = ?", userID)
+	case models.RoleAttendee:
+		query = query.Where("ticket_purchases.buyer_id = ?", userID)
+	default:
+		return summary, models.ErrForbidden
+	}
+
+	type rawAttendanceRow struct {
+		ScanID      string                       `gorm:"column:scan_id"`
+		TicketCode  string                       `gorm:"column:ticket_code"`
+		PurchaseID  string                       `gorm:"column:purchase_id"`
+		EventID     string                       `gorm:"column:event_id"`
+		EventTitle  string                       `gorm:"column:event_title"`
+		Venue       string                       `gorm:"column:venue"`
+		BuyerID     string                       `gorm:"column:buyer_id"`
+		Quantity    int                          `gorm:"column:quantity"`
+		Channel     models.TicketPurchaseChannel `gorm:"column:channel"`
+		ScannerID   string                       `gorm:"column:scanner_id"`
+		ScannedAt   time.Time                    `gorm:"column:scanned_at"`
+	}
+
+	var rows []rawAttendanceRow
+	if err := query.
+		Select(
+			"ticket_scans.id AS scan_id",
+			"ticket_scans.ticket_code AS ticket_code",
+			"ticket_purchases.id AS purchase_id",
+			"events.id AS event_id",
+			"events.title AS event_title",
+			"events.venue AS venue",
+			"ticket_purchases.buyer_id AS buyer_id",
+			"ticket_purchases.quantity AS quantity",
+			"ticket_purchases.channel AS channel",
+			"ticket_scans.scanner_id AS scanner_id",
+			"ticket_scans.scanned_at AS scanned_at",
+		).
+		Order("ticket_scans.scanned_at DESC").
+		Scan(&rows).Error; err != nil {
+		return summary, err
+	}
+
+	if len(rows) == 0 {
+		return summary, nil
+	}
+
+	userIDSet := make(map[string]struct{})
+	for _, r := range rows {
+		if r.BuyerID != "" {
+			userIDSet[r.BuyerID] = struct{}{}
+		}
+		if r.ScannerID != "" {
+			userIDSet[r.ScannerID] = struct{}{}
+		}
+	}
+
+	userIDs := make([]string, 0, len(userIDSet))
+	for id := range userIDSet {
+		userIDs = append(userIDs, id)
+	}
+
+	userMap := make(map[string]models.User, len(userIDs))
+	if len(userIDs) > 0 {
+		var users []models.User
+		if err := s.db.WithContext(ctx).Where("id IN ?", userIDs).Find(&users).Error; err == nil {
+			for _, u := range users {
+				userMap[u.ID] = u
+			}
+		}
+	}
+
+	eventAggMap := make(map[string]*models.EventAttendanceSummary)
+	eventOrder := make([]string, 0)
+
+	for _, r := range rows {
+		buyer := userMap[r.BuyerID]
+		scanner := userMap[r.ScannerID]
+
+		record := models.AttendanceRecord{
+			ScanID:      r.ScanID,
+			TicketCode:  r.TicketCode,
+			PurchaseID:  r.PurchaseID,
+			EventID:     r.EventID,
+			EventTitle:  r.EventTitle,
+			BuyerID:     r.BuyerID,
+			BuyerName:   buyer.Name,
+			BuyerEmail:  buyer.Email,
+			Quantity:    r.Quantity,
+			Channel:     r.Channel,
+			ScannerID:   r.ScannerID,
+			ScannerName: scanner.Name,
+			ScannedAt:   r.ScannedAt,
+		}
+		summary.Records = append(summary.Records, record)
+		summary.TotalValidScans++
+		summary.CheckedInTickets += int64(r.Quantity)
+
+		agg, exists := eventAggMap[r.EventID]
+		if !exists {
+			agg = &models.EventAttendanceSummary{
+				EventID:    r.EventID,
+				EventTitle: r.EventTitle,
+				Venue:      r.Venue,
+			}
+			eventAggMap[r.EventID] = agg
+			eventOrder = append(eventOrder, r.EventID)
+		}
+		agg.ValidScans++
+		agg.CheckedInTickets += int64(r.Quantity)
+	}
+
+	for _, id := range eventOrder {
+		summary.ByEvent = append(summary.ByEvent, *eventAggMap[id])
+	}
+
+	return summary, nil
+}

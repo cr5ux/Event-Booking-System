@@ -14,7 +14,7 @@ import (
 type TicketService interface {
 	CreateTicketType(ctx context.Context, organizerID string, input models.CreateTicketTypeInput) (models.TicketType, error)
 	UpdateTicketType(ctx context.Context, organizerID string, input models.UpdateTicketTypeInput) error
-	ListTicketTypes(ctx context.Context, organizerID, eventID string) ([]models.TicketType, error)
+	ListTicketTypes(ctx context.Context, organizerID, actorRole, eventID string) ([]models.TicketType, error)
 	GetTicketType(ctx context.Context, organizerID, eventID, ticketTypeID string) (models.TicketType, error)
 	DeleteTicketType(ctx context.Context, organizerID, eventID, ticketTypeID string) error
 
@@ -31,6 +31,8 @@ type TicketService interface {
 	ListUnverifiedPayments(ctx context.Context, organizerID, actorRole string) ([]models.TicketPayment, error)
 
 	ScanTicket(ctx context.Context, scannerID string, actorRole string, input models.ScanTicketInput) (models.TicketScan, error)
+	ListScannerScans(ctx context.Context, scannerID string, actorRole string) ([]models.TicketScan, error)
+	GetAttendance(ctx context.Context, userID, organizerID, actorRole, eventID string) (models.AttendanceSummary, error)
 }
 
 type ticketService struct {
@@ -133,14 +135,25 @@ func (s *ticketService) UpdateTicketType(ctx context.Context, organizerID string
 	return s.db.WithContext(ctx).Model(&value).Updates(updates).Error
 }
 
-func (s *ticketService) ListTicketTypes(ctx context.Context, organizerID, eventID string) ([]models.TicketType, error) {
-	if err := s.validateEvent(ctx, organizerID, eventID); err != nil {
-		return nil, err
+func (s *ticketService) ListTicketTypes(ctx context.Context, organizerID, actorRole, eventID string) ([]models.TicketType, error) {
+	query := s.db.WithContext(ctx).Where("event_id = ?", eventID)
+
+	if models.Role(actorRole) == models.RoleAttendee {
+		var event models.Event
+		if err := s.db.WithContext(ctx).
+			Where("id = ? AND status = ?", eventID, models.EventPublished).
+			First(&event).Error; err != nil {
+			return nil, err
+		}
+		query = query.Where("active = ?", true)
+	} else {
+		if err := s.validateEvent(ctx, organizerID, eventID); err != nil {
+			return nil, err
+		}
 	}
 
 	var values []models.TicketType
-	if err := s.db.WithContext(ctx).
-		Where("event_id = ?", eventID).
+	if err := query.
 		Order("created_at DESC").
 		Find(&values).Error; err != nil {
 		return nil, err

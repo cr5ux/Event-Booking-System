@@ -3,7 +3,6 @@ package services
 import (
 	"context"
 	"event-booking/internal/models"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -29,13 +28,14 @@ func (s *ticketService) CreatePurchase(ctx context.Context, actorID, actorRole s
 		return models.TicketPurchase{}, models.ErrInvalidTicketQuantity
 	}
 
-	if strings.TrimSpace(input.PaymentType) == "" {
-		return models.TicketPurchase{}, models.ErrInvalidPaymentType
+	paymentMethod, paymentRef, err := validatePaymentMethodAndReference(input.PaymentType, input.PaymentReference)
+	if err != nil {
+		return models.TicketPurchase{}, err
 	}
 
 	var purchase models.TicketPurchase
 
-	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 
 		var ticketType models.TicketType
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
@@ -114,8 +114,8 @@ func (s *ticketService) CreatePurchase(ctx context.Context, actorID, actorRole s
 		payment := models.TicketPayment{
 			ID:            uuid.NewString(),
 			PurchaseID:    purchase.ID,
-			PaymentMethod: models.TicketPaymentMethod(input.PaymentType),
-			TransactionID: input.PaymentReference,
+			PaymentMethod: models.TicketPaymentMethod(paymentMethod),
+			TransactionID: paymentRef,
 			Amount:        purchase.TotalAmount,
 			Status:        models.TicketPaymentPending,
 			CreatedAt:     now,

@@ -9,6 +9,20 @@ import (
 	"github.com/google/uuid"
 )
 
+func validatePaymentMethodAndReference(paymentMethod, reference string) (string, string, error) {
+	method := strings.TrimSpace(paymentMethod)
+	if method == "" {
+		return "", "", models.ErrInvalidPaymentType
+	}
+
+	ref := strings.TrimSpace(reference)
+	if !strings.EqualFold(method, string(models.TicketPaymentCash)) && ref == "" {
+		return "", "", models.ErrTransactionIDRequired
+	}
+
+	return method, ref, nil
+}
+
 func (s *ticketService) CreatePayment(ctx context.Context, userID, actorRole string, input models.CreateTicketPaymentInput) (models.TicketPayment, error) {
 	var purchase models.TicketPurchase
 	query := s.db.WithContext(ctx).Where("id = ?", input.PurchaseID)
@@ -31,9 +45,9 @@ func (s *ticketService) CreatePayment(ctx context.Context, userID, actorRole str
 		return models.TicketPayment{}, err
 	}
 
-	method := strings.TrimSpace(input.PaymentMethod)
-	if method == "" {
-		return models.TicketPayment{}, models.ErrInvalidPaymentType
+	method, ref, err := validatePaymentMethodAndReference(input.PaymentMethod, input.Reference)
+	if err != nil {
+		return models.TicketPayment{}, err
 	}
 
 	if input.Amount <= 0 {
@@ -56,7 +70,7 @@ func (s *ticketService) CreatePayment(ctx context.Context, userID, actorRole str
 		ID:            uuid.NewString(),
 		PurchaseID:    purchase.ID,
 		PaymentMethod: models.TicketPaymentMethod(method),
-		TransactionID: strings.TrimSpace(input.Reference),
+		TransactionID: ref,
 		Amount:        input.Amount,
 		Status:        models.TicketPaymentPending,
 	}

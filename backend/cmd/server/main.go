@@ -50,6 +50,11 @@ func main() {
 		log.Fatal("Failed to run database migrations:", err)
 	}
 
+	// Bootstrap initial platform admin when enabled.
+	if err := database.BootstrapPlatformAdmin(db, cfg); err != nil {
+		log.Fatal("Failed to bootstrap platform admin:", err)
+	}
+
 	// Register global validators for Gin binding.
 	middleware.SetupGlobalValidators()
 

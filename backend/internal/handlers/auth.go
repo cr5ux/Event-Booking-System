@@ -33,6 +33,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 
 	if err != nil {
 		h.response.SendError(c, utils.DomainStatus(err), models.AuditActionLoginFailure, err.Error(), nil)
+		return
 	}
 
 	secure := c.Request.TLS != nil || strings.EqualFold(c.GetHeader("X-Forwarded-Proto"), "https")
