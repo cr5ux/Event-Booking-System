@@ -13,6 +13,7 @@ import type {
   TicketPurchase,
   TicketType,
 } from '../../../types/ticket';
+import { formatSaleWindow, getTicketSaleStatus } from '../../../utils/ticketSale';
 
 export function POSPage() {
   const { user, clearSession } = useAuth();
@@ -106,7 +107,7 @@ export function POSPage() {
         if (!active) return;
         setTicketTypes(list);
         const activeTypes = list.filter(
-          (tt) => tt.active && tt.quantity - tt.sold_quantity > 0,
+          (tt) => tt.quantity - tt.sold_quantity > 0 && getTicketSaleStatus(tt).open,
         );
         setTicketTypeId((prev) => {
           if (prev && list.some((tt) => tt.id === prev)) return prev;
@@ -171,6 +172,16 @@ export function POSPage() {
     if (!eventId || !ticketTypeId) {
       setIssueError('Please select an event and a ticket type.');
       return;
+    }
+
+    if (selectedTicketType) {
+      const saleStatus = getTicketSaleStatus(selectedTicketType);
+      if (!saleStatus.open) {
+        setIssueError(
+          `Ticket sales are not currently open for "${selectedTicketType.name}" (${saleStatus.reason}).`,
+        );
+        return;
+      }
     }
 
     const qty = Number.parseInt(quantity, 10);
@@ -341,19 +352,25 @@ export function POSPage() {
                 ) : (
                   ticketTypes.map((tt) => {
                     const remaining = Math.max(0, tt.quantity - tt.sold_quantity);
+                    const saleStatus = getTicketSaleStatus(tt);
                     return (
                       <option
                         key={tt.id}
                         value={tt.id}
-                        disabled={!tt.active || remaining === 0}
+                        disabled={!saleStatus.open || remaining === 0}
                       >
                         {tt.name} — {tt.price.toFixed(2)} ({remaining} left
-                        {!tt.active ? ', inactive' : ''})
+                        {saleStatus.reason ? `, ${saleStatus.reason}` : ''})
                       </option>
                     );
                   })
                 )}
               </select>
+              {selectedTicketType && (selectedTicketType.sale_start || selectedTicketType.sale_end) && (
+                <div className="field-hint">
+                  Sale window: {formatSaleWindow(selectedTicketType.sale_start, selectedTicketType.sale_end)}
+                </div>
+              )}
             </div>
 
             <div className="form-row-2">

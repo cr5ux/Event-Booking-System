@@ -178,6 +178,69 @@ export function AdminDashboardPage() {
       </div>
 
       <section className="card">
+        <div className="page-header" style={{ marginBottom: 14 }}>
+          <div>
+            <h2 className="card-title">Platform Financial Report</h2>
+            <p className="card-subtitle" style={{ marginBottom: 0 }}>
+              Ticket sales by channel, gross revenue, verified payments, platform fees, and net revenue.
+            </p>
+          </div>
+        </div>
+        <div className="grid-3">
+          <div>
+            <div className="stat-label">Total Tickets Sold</div>
+            <div className="stat-value">{loading ? '…' : (overview?.total_tickets_sold ?? 0)}</div>
+            <div className="stat-hint">
+              {overview?.events_count ?? 0} total events · {overview?.published_events_count ?? 0} published
+            </div>
+          </div>
+          <div>
+            <div className="stat-label">Online Sales</div>
+            <div className="stat-value">
+              {loading ? '…' : (overview?.online_revenue ?? 0).toFixed(2)}
+            </div>
+            <div className="stat-hint">
+              {overview?.online_tickets_sold ?? 0} ticket(s) sold online
+            </div>
+          </div>
+          <div>
+            <div className="stat-label">Point-of-Sale (POS) Sales</div>
+            <div className="stat-value">
+              {loading ? '…' : (overview?.pos_revenue ?? 0).toFixed(2)}
+            </div>
+            <div className="stat-hint">
+              {overview?.pos_tickets_sold ?? 0} ticket(s) sold at POS
+            </div>
+          </div>
+          <div>
+            <div className="stat-label">Gross Ticket Revenue</div>
+            <div className="stat-value">
+              {loading ? '…' : (overview?.gross_revenue ?? 0).toFixed(2)}
+            </div>
+            <div className="stat-hint">
+              Verified revenue: {(overview?.verified_revenue ?? 0).toFixed(2)}
+            </div>
+          </div>
+          <div>
+            <div className="stat-label">
+              Platform Fees ({(overview?.platform_fee_percent ?? 0).toFixed(1)}%)
+            </div>
+            <div className="stat-value">
+              {loading ? '…' : (overview?.platform_fees ?? 0).toFixed(2)}
+            </div>
+            <div className="stat-hint">Configured platform fee rate</div>
+          </div>
+          <div>
+            <div className="stat-label">Net Revenue</div>
+            <div className="stat-value">
+              {loading ? '…' : (overview?.net_revenue ?? 0).toFixed(2)}
+            </div>
+            <div className="stat-hint">Gross ticket revenue minus platform fees</div>
+          </div>
+        </div>
+      </section>
+
+      <section className="card">
         <div className="page-header" style={{ marginBottom: 12 }}>
           <div>
             <h2 className="card-title">Registered Organizers</h2>

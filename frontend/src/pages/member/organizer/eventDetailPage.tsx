@@ -10,8 +10,9 @@ import { ticketService } from '../../../services/ticket';
 import type { EditEventInput, Event } from '../../../types/event';
 import type { AttendanceSummary, TicketType } from '../../../types/ticket';
 import type { User } from '../../../types/user';
+import { formatSaleWindow } from '../../../utils/ticketSale';
 
-function toDateTimeLocal(isoString?: string): string {
+function toDateTimeLocal(isoString?: string | null): string {
   if (!isoString) return '';
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) return '';
@@ -40,6 +41,8 @@ export function EventDetailPage() {
   const [ttPrice, setTtPrice] = useState('0');
   const [ttQuantity, setTtQuantity] = useState('50');
   const [ttDescription, setTtDescription] = useState('');
+  const [ttSaleStart, setTtSaleStart] = useState('');
+  const [ttSaleEnd, setTtSaleEnd] = useState('');
   const [ttActive, setTtActive] = useState(true);
   const [ttSubmitting, setTtSubmitting] = useState(false);
   const [ttError, setTtError] = useState<string | null>(null);
@@ -240,6 +243,8 @@ export function EventDetailPage() {
     setTtPrice('0');
     setTtQuantity('50');
     setTtDescription('');
+    setTtSaleStart('');
+    setTtSaleEnd('');
     setTtActive(true);
     setTtError(null);
     setTicketModalOpen(true);
@@ -251,6 +256,8 @@ export function EventDetailPage() {
     setTtPrice(String(tt.price));
     setTtQuantity(String(tt.quantity));
     setTtDescription(tt.description);
+    setTtSaleStart(toDateTimeLocal(tt.sale_start));
+    setTtSaleEnd(toDateTimeLocal(tt.sale_end));
     setTtActive(tt.active);
     setTtError(null);
     setTicketModalOpen(true);
@@ -277,6 +284,24 @@ export function EventDetailPage() {
       return;
     }
 
+    const saleStartDate = ttSaleStart ? new Date(ttSaleStart) : null;
+    const saleEndDate = ttSaleEnd ? new Date(ttSaleEnd) : null;
+    if (saleStartDate && Number.isNaN(saleStartDate.getTime())) {
+      setTtError('Sale start date is invalid.');
+      return;
+    }
+    if (saleEndDate && Number.isNaN(saleEndDate.getTime())) {
+      setTtError('Sale end date is invalid.');
+      return;
+    }
+    if (saleStartDate && saleEndDate && saleEndDate.getTime() <= saleStartDate.getTime()) {
+      setTtError('Sale end must be after sale start.');
+      return;
+    }
+
+    const saleStartIso = saleStartDate ? saleStartDate.toISOString() : undefined;
+    const saleEndIso = saleEndDate ? saleEndDate.toISOString() : undefined;
+
     setTtSubmitting(true);
     try {
       if (editingTicketType) {
@@ -287,6 +312,8 @@ export function EventDetailPage() {
           price: parsedPrice,
           quantity: parsedQuantity,
           description: ttDescription.trim(),
+          sale_start: saleStartIso,
+          sale_end: saleEndIso,
           active: ttActive,
         });
         setActionSuccess(`Updated ticket type "${ttName.trim()}".`);
@@ -297,6 +324,8 @@ export function EventDetailPage() {
           price: parsedPrice,
           quantity: parsedQuantity,
           description: ttDescription.trim(),
+          sale_start: saleStartIso,
+          sale_end: saleEndIso,
           active: ttActive,
         });
         setActionSuccess(`Created ticket type "${created.name}".`);
@@ -615,6 +644,7 @@ export function EventDetailPage() {
                     <th>Price</th>
                     <th>Capacity</th>
                     <th>Sold</th>
+                    <th>Sale Window</th>
                     <th>Status</th>
                     <th>Ticket Type ID</th>
                     <th>Actions</th>
@@ -623,7 +653,7 @@ export function EventDetailPage() {
                 <tbody>
                   {ticketTypes.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="empty-state">
+                      <td colSpan={8} className="empty-state">
                         No ticket types configured yet. Click &ldquo;+ Add Ticket Type&rdquo; to create one.
                       </td>
                     </tr>
@@ -640,6 +670,9 @@ export function EventDetailPage() {
                         <td>{tt.quantity}</td>
                         <td>
                           {tt.sold_quantity} / {tt.quantity}
+                        </td>
+                        <td className="field-hint">
+                          {formatSaleWindow(tt.sale_start, tt.sale_end)}
                         </td>
                         <td>
                           <span
@@ -950,6 +983,31 @@ export function EventDetailPage() {
                     onChange={(e) => setTtQuantity(e.target.value)}
                     disabled={ttSubmitting}
                     required
+                  />
+                </div>
+              </div>
+
+              <div className="form-row-2">
+                <div className="field">
+                  <label htmlFor="tt-sale-start">Sale Start (optional)</label>
+                  <input
+                    id="tt-sale-start"
+                    type="datetime-local"
+                    className="input"
+                    value={ttSaleStart}
+                    onChange={(e) => setTtSaleStart(e.target.value)}
+                    disabled={ttSubmitting}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="tt-sale-end">Sale End (optional)</label>
+                  <input
+                    id="tt-sale-end"
+                    type="datetime-local"
+                    className="input"
+                    value={ttSaleEnd}
+                    onChange={(e) => setTtSaleEnd(e.target.value)}
+                    disabled={ttSubmitting}
                   />
                 </div>
               </div>

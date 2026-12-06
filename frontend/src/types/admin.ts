@@ -8,9 +8,18 @@ export interface AdminOverview {
   published_events_count: number;
   purchases_count: number;
   confirmed_purchases_count: number;
+  total_tickets_sold: number;
+  online_tickets_sold: number;
+  pos_tickets_sold: number;
+  online_revenue: number;
+  pos_revenue: number;
+  gross_revenue: number;
   payments_count: number;
   pending_payments_count: number;
   verified_revenue: number;
+  platform_fee_percent: number;
+  platform_fees: number;
+  net_revenue: number;
   scans_count: number;
 }
 

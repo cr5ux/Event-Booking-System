@@ -9,7 +9,7 @@ import { organizerService } from '../../services/organizer';
 import { ticketService } from '../../services/ticket';
 import type { HealthResponse } from '../../types/api';
 import type { Event } from '../../types/event';
-import type { Organizer } from '../../types/organizer';
+import type { Organizer, OrganizerFinancialReport } from '../../types/organizer';
 import type { AttendanceSummary } from '../../types/ticket';
 import type { User } from '../../types/user';
 
@@ -28,6 +28,7 @@ export function MemberDashboardPage() {
     const [events, setEvents] = useState<Event[]>([]);
     const [members, setMembers] = useState<User[]>([]);
     const [attendance, setAttendance] = useState<AttendanceSummary | null>(null);
+    const [financialReport, setFinancialReport] = useState<OrganizerFinancialReport | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
@@ -56,11 +57,12 @@ export function MemberDashboardPage() {
             try {
                 if (user.role === 'organizer') {
 
-                    const [orgData, eventsData, membersData, attendanceData] = await Promise.all([
+                    const [orgData, eventsData, membersData, attendanceData, reportData] = await Promise.all([
                         organizerService.getOrganizer(user.organizerID || 'current'),
                         eventService.listEvents(),
                         organizerService.getOrganizerMembers(),
                         ticketService.getAttendance(),
+                        organizerService.getFinancialReport(),
                     ]);
 
                     if (!active) return;
@@ -69,6 +71,7 @@ export function MemberDashboardPage() {
                     setEvents(eventsData);
                     setMembers(membersData);
                     setAttendance(attendanceData);
+                    setFinancialReport(reportData);
 
                 } else {
                     // for pos and scanner: GET /api/organizer and /api/ticket-scans/attendance are role-scoped
@@ -195,6 +198,75 @@ export function MemberDashboardPage() {
                             </div>
                         </section>
                     </div>
+
+                    <section className="card">
+                        <div className="page-header" style={{ marginBottom: 14 }}>
+                            <div>
+                                <h2 className="card-title">Financial Report</h2>
+                                <p className="card-subtitle" style={{ marginBottom: 0 }}>
+                                    Sales breakdown, verified payments, platform fees, and net income for your events.
+                                </p>
+                            </div>
+                            <Link to="/member/events" className="btn btn-secondary btn-sm">
+                                Manage Events
+                            </Link>
+                        </div>
+                        <div className="grid-3">
+                            <div>
+                                <div className="stat-label">Total Tickets Sold</div>
+                                <div className="stat-value">
+                                    {loading ? '…' : (financialReport?.total_tickets_sold ?? 0)}
+                                </div>
+                                <div className="stat-hint">
+                                    {financialReport?.total_events ?? events.length} events ·{' '}
+                                    {financialReport?.published_events ?? publishedCount} published
+                                </div>
+                            </div>
+                            <div>
+                                <div className="stat-label">Online Sales</div>
+                                <div className="stat-value">
+                                    {loading ? '…' : (financialReport?.online_revenue ?? 0).toFixed(2)}
+                                </div>
+                                <div className="stat-hint">
+                                    {financialReport?.online_tickets_sold ?? 0} ticket(s) sold online
+                                </div>
+                            </div>
+                            <div>
+                                <div className="stat-label">Point-of-Sale (POS) Sales</div>
+                                <div className="stat-value">
+                                    {loading ? '…' : (financialReport?.pos_revenue ?? 0).toFixed(2)}
+                                </div>
+                                <div className="stat-hint">
+                                    {financialReport?.pos_tickets_sold ?? 0} ticket(s) sold at POS
+                                </div>
+                            </div>
+                            <div>
+                                <div className="stat-label">Gross Ticket Revenue</div>
+                                <div className="stat-value">
+                                    {loading ? '…' : (financialReport?.gross_revenue ?? 0).toFixed(2)}
+                                </div>
+                                <div className="stat-hint">
+                                    Verified revenue: {(financialReport?.verified_revenue ?? 0).toFixed(2)}
+                                </div>
+                            </div>
+                            <div>
+                                <div className="stat-label">
+                                    Platform Fees ({(financialReport?.platform_fee_percent ?? 0).toFixed(1)}%)
+                                </div>
+                                <div className="stat-value">
+                                    {loading ? '…' : (financialReport?.platform_fees ?? 0).toFixed(2)}
+                                </div>
+                                <div className="stat-hint">Configured platform fee rate</div>
+                            </div>
+                            <div>
+                                <div className="stat-label">Net Income</div>
+                                <div className="stat-value">
+                                    {loading ? '…' : (financialReport?.net_income ?? 0).toFixed(2)}
+                                </div>
+                                <div className="stat-hint">Gross ticket revenue minus platform fees</div>
+                            </div>
+                        </div>
+                    </section>
 
                     <section className="card">
                         <div className="page-header" style={{ marginBottom: 12 }}>

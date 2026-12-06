@@ -20,6 +20,8 @@ export interface TicketType {
   quantity: number;
   sold_quantity: number;
   description: string;
+  sale_start?: string | null;
+  sale_end?: string | null;
   active: boolean;
   created_at: string;
   updated_at: string;
@@ -31,6 +33,8 @@ export interface CreateTicketTypeInput {
   price: number;
   quantity: number;
   description: string;
+  sale_start?: string | null;
+  sale_end?: string | null;
   active?: boolean;
 }
 
@@ -41,6 +45,8 @@ export interface UpdateTicketTypeInput {
   price?: number;
   quantity?: number;
   description?: string;
+  sale_start?: string | null;
+  sale_end?: string | null;
   active?: boolean;
 }
 
