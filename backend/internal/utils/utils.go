@@ -18,10 +18,36 @@ func DomainStatus(err error) int {
 	switch {
 	case errors.Is(err, gorm.ErrRecordNotFound):
 		return http.StatusNotFound
+	case errors.Is(err, gorm.ErrDuplicatedKey):
+		return http.StatusConflict
+	case errors.Is(err, models.ErrInvalidCredentials):
+		return http.StatusUnauthorized
+	case errors.Is(err, models.ErrAccountTemporarilyLocked):
+		return http.StatusTooManyRequests
+	case errors.Is(err, models.ErrForbidden):
+		return http.StatusForbidden
 	case errors.Is(err, models.ErrPasswordPolicy),
 		errors.Is(err, models.ErrInvalidEmail),
-		errors.Is(err, models.ErrInvalidUsername):
+		errors.Is(err, models.ErrInvalidUsername),
+		errors.Is(err, models.ErrInvalidResetToken),
+		errors.Is(err, models.ErrIncorrectCurrentPassword),
+		errors.Is(err, models.ErrInvalidRole),
+		errors.Is(err, models.ErrInvalidStatus),
+		errors.Is(err, models.ErrInvalidDate),
+		errors.Is(err, models.ErrInvalidTicketQuantity),
+		errors.Is(err, models.ErrInvalidPurchaseChannel),
+		errors.Is(err, models.ErrInvalidPaymentType),
+		errors.Is(err, models.ErrInvalidPaymentStatus),
+		errors.Is(err, models.ErrTransactionIDRequired),
+		errors.Is(err, models.ErrInvalidData):
 		return http.StatusBadRequest
+	case errors.Is(err, models.ErrCannotBeCancelled),
+		errors.Is(err, models.ErrCannotBeCompeleted),
+		errors.Is(err, models.ErrTicketSoldOut),
+		errors.Is(err, models.ErrTicketPurchaseLimit),
+		errors.Is(err, models.ErrTicketSaleNotActive),
+		errors.Is(err, models.ErrPaymentAlreadyExists):
+		return http.StatusConflict
 	default:
 		return http.StatusInternalServerError
 	}

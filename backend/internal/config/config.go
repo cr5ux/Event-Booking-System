@@ -14,15 +14,6 @@ type Config struct {
 	DBPassword string
 	DBName     string
 
-	RedisHost     string
-	RedisPort     string
-	RedisPassword string
-
-	RabbitMQHost     string
-	RabbitMQPort     string
-	RabbitMQUser     string
-	RabbitMQPassword string
-
 	ServerPort    string
 	GinMode       string
 	FrontendURL   string
@@ -46,6 +37,7 @@ type Config struct {
 	BootstrapPlatformAdminUsername string
 	BootstrapPlatformAdminName     string
 	BootstrapPlatformAdminMFA      bool
+	PlatformFeePercent             float64
 	SMTPHost                       string
 	SMTPPort                       string
 	SMTPUser                       string
@@ -57,19 +49,10 @@ type Config struct {
 func Load() *Config {
 	return &Config{
 		DBHost:     getEnv("DB_HOST", "localhost"),
-		DBPort:     getEnv("DB_PORT", "5432"),
+		DBPort:     getEnv("DB_PORT", "5433"),
 		DBUser:     getEnvRequired("DB_USER"),
 		DBPassword: getEnvRequired("DB_PASSWORD"),
 		DBName:     getEnvRequired("DB_NAME"),
-
-		RedisHost:     getEnv("REDIS_HOST", "localhost"),
-		RedisPort:     getEnv("REDIS_PORT", "6379"),
-		RedisPassword: getEnv("REDIS_PASSWORD", ""),
-
-		RabbitMQHost:     getEnv("RABBITMQ_HOST", "localhost"),
-		RabbitMQPort:     getEnv("RABBITMQ_PORT", "5672"),
-		RabbitMQUser:     getEnvRequired("RABBITMQ_USER"),
-		RabbitMQPassword: getEnvRequired("RABBITMQ_PASSWORD"),
 
 		ServerPort:    getEnv("SERVER_PORT", "8080"),
 		GinMode:       getEnv("GIN_MODE", "debug"),
@@ -93,7 +76,7 @@ func Load() *Config {
 		BootstrapPlatformAdminPassword: getEnv("BOOTSTRAP_ADMIN_PASSWORD", ""),
 		BootstrapPlatformAdminUsername: getEnv("BOOTSTRAP_ADMIN_USERNAME", ""),
 		BootstrapPlatformAdminName:     getEnv("BOOTSTRAP_ADMIN_DISPLAY_NAME", "Platform Admin"),
-		BootstrapPlatformAdminMFA:      getEnvBool("BOOTSTRAP_ADMIN_ENABLED", false),
+		PlatformFeePercent:             getEnvFloat("PLATFORM_FEE_PERCENT", 5.0),
 
 		SMTPHost:     getEnv("SMTP_HOST", ""),
 		SMTPPort:     getEnv("SMTP_PORT", "587"),
@@ -137,6 +120,18 @@ func getEnvBool(key string, defaultValue bool) bool {
 		return defaultValue
 	}
 	parsed, err := strconv.ParseBool(value)
+	if err != nil {
+		return defaultValue
+	}
+	return parsed
+}
+
+func getEnvFloat(key string, defaultValue float64) float64 {
+	value := os.Getenv(key)
+	if value == "" {
+		return defaultValue
+	}
+	parsed, err := strconv.ParseFloat(value, 64)
 	if err != nil {
 		return defaultValue
 	}
