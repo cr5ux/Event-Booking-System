@@ -17,6 +17,7 @@ type EventService interface {
 	CancelEvent(ctx context.Context, organizerID string, eventID string) error
 	CompleteEvent(ctx context.Context, organizerID string, eventID string) error
 	ListEventsByOrganizer(ctx context.Context, organizerID string) ([]models.Event, error)
+	ListPublishedEvents(ctx context.Context) ([]models.Event, error)
 	GetEventByID(ctx context.Context, organizerID string, eventID string) (models.Event, error)
 	AssignEventStaff(ctx context.Context, organizerID string, eventID string, userID string) error
 	UpdateEvent(ctx context.Context, organizerID string, eventID string, input models.EditEvent) error
@@ -108,6 +109,19 @@ func (s *eventService) CompleteEvent(ctx context.Context, organizerID string, ev
 func (s *eventService) ListEventsByOrganizer(ctx context.Context, organizerID string) ([]models.Event, error) {
 	var events []models.Event
 	err := s.db.WithContext(ctx).Where("organizer_id = ?", organizerID).Order("created_at DESC").Find(&events).Error
+	if err != nil {
+		return nil, err
+	}
+	if events == nil {
+		events = []models.Event{}
+	}
+	return events, nil
+}
+
+// List all published events for attendees.
+func (s *eventService) ListPublishedEvents(ctx context.Context) ([]models.Event, error) {
+	var events []models.Event
+	err := s.db.WithContext(ctx).Where("status = ?", models.EventPublished).Order("start_time ASC").Find(&events).Error
 	if err != nil {
 		return nil, err
 	}

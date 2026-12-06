@@ -23,5 +23,6 @@ var (
 	ErrInvalidPaymentType       = errors.New("invalid payment type")
 	ErrInvalidPaymentStatus     = errors.New("invalid payment status")
 	ErrPaymentAlreadyExists     = errors.New("payment already exists for this purchase")
+	ErrTransactionIDRequired    = errors.New("transaction ID is required for non-cash payments")
 	ErrInvalidData              = errors.New("Invalid data")
 )

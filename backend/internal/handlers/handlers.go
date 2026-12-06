@@ -33,6 +33,9 @@ func SetupRoutes(router *gin.Engine, db *gorm.DB, cfg *config.Config) {
 	ticketService := services.NewTicketService(db)
 	ticketHandler := NewTicketHandler(ticketService)
 
+	adminService := services.NewAdminService(db)
+	adminHandler := NewAdminHandler(adminService)
+
 	api := router.Group("/api")
 	api.Use(middleware.CORS(cfg.FrontendURL))
 	{
@@ -57,12 +60,11 @@ func SetupRoutes(router *gin.Engine, db *gorm.DB, cfg *config.Config) {
 			}
 
 			users := protected.Group("/users")
-			users.Use(middleware.RequireRole(models.RoleOrganizer))
 			{
-				users.POST("/staff", userHandler.RegisterStaff)
-				users.GET("", userHandler.ListUsers)
-				users.GET("/identifier/:identifier", userHandler.GetUserByIdentifier)
-				users.GET("/:id", userHandler.GetUserByID)
+				users.POST("/staff", middleware.RequireRole(models.RoleOrganizer), userHandler.RegisterStaff)
+				users.GET("", middleware.RequireRole(models.RoleOrganizer, models.RoleAdmin), userHandler.ListUsers)
+				users.GET("/identifier/:identifier", middleware.RequireRole(models.RoleOrganizer, models.RoleAdmin), userHandler.GetUserByIdentifier)
+				users.GET("/:id", middleware.RequireRole(models.RoleOrganizer, models.RoleAdmin), userHandler.GetUserByID)
 			}
 
 			organizer := protected.Group("/organizer")
@@ -78,11 +80,12 @@ func SetupRoutes(router *gin.Engine, db *gorm.DB, cfg *config.Config) {
 			}
 
 			events := protected.Group("/events")
+			events.GET("", middleware.RequireRole(models.RoleOrganizer, models.RolePOS, models.RoleAttendee), eventHandler.ListEventsByOrganizer)
+
 			events.Use(middleware.RequireRole(models.RoleOrganizer))
 			{
 				events.POST("", eventHandler.CreateEvent)
 
-				events.GET("", eventHandler.ListEventsByOrganizer)
 				events.GET("/:id", eventHandler.GetEventByID)
 				events.PUT("/:id", eventHandler.UpdateEvent)
 
@@ -93,11 +96,12 @@ func SetupRoutes(router *gin.Engine, db *gorm.DB, cfg *config.Config) {
 				events.PUT("/:id/staff/:userID", eventHandler.AssignEventStaff)
 			}
 
-			ticketTypes := protected.Group("/events/:eventID/ticket-types")
+			ticketTypes := protected.Group("/ticket-types")
+			ticketTypes.GET("/list/:eventID", middleware.RequireRole(models.RoleOrganizer, models.RolePOS, models.RoleAttendee), ticketHandler.ListTicketTypes)
+
 			ticketTypes.Use(middleware.RequireRole(models.RoleOrganizer))
 			{
 				ticketTypes.POST("", ticketHandler.CreateTicketType)
-				ticketTypes.GET("/list/:eventID", ticketHandler.ListTicketTypes)
 				ticketTypes.GET("/:ticketTypeID/:eventID", ticketHandler.GetTicketType)
 				ticketTypes.PUT("", ticketHandler.UpdateTicketType)
 				ticketTypes.DELETE("/:ticketTypeID/:eventID", ticketHandler.DeleteTicketType)
@@ -120,10 +124,20 @@ func SetupRoutes(router *gin.Engine, db *gorm.DB, cfg *config.Config) {
 				payments.GET("/unverified", middleware.RequireRole(models.RoleOrganizer, models.RolePOS, models.RoleScanner), ticketHandler.ListUnverifiedPayments)
 			}
 			ticketScans := protected.Group("/ticket-scans")
+			ticketScans.GET("/attendance", GetAttendanceHandler(ticketService))
 			ticketScans.Use(middleware.RequireRole(models.RoleScanner))
 			{
 				ticketScans.POST("", ScanTicketHandler(ticketService))
+				ticketScans.GET("", ListScannerScansHandler(ticketService))
+			}
 
+			admin := protected.Group("/admin")
+			admin.Use(middleware.RequireRole(models.RoleAdmin))
+			{
+				admin.GET("/overview", adminHandler.GetOverview)
+				admin.GET("/events", adminHandler.ListEvents)
+				admin.GET("/events/:eventID/ticket-types", adminHandler.ListEventTicketTypes)
+				admin.GET("/scans", adminHandler.ListScans)
 			}
 
 		}
