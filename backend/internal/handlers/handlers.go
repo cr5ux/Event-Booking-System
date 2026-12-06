@@ -30,7 +30,7 @@ func SetupRoutes(router *gin.Engine, db *gorm.DB, cfg *config.Config) {
 	eventService := services.NewEventService(db, userService)
 	eventHandler := NewEventHandler(eventService)
 
-	ticketService := services.NewTicketService(db)
+	ticketService := services.NewTicketService(db, eventService)
 	ticketHandler := NewTicketHandler(ticketService)
 
 	adminService := services.NewAdminService(db, cfg.PlatformFeePercent)

@@ -22,6 +22,7 @@ func ScanTicketHandler(ticketService services.TicketService) gin.HandlerFunc {
 		scan, err := ticketService.ScanTicket(
 			c.Request.Context(),
 			c.GetString(middleware.ContextUserID),
+			c.GetString(middleware.ContextOrganizer),
 			c.GetString(middleware.ContextRole),
 			input,
 		)

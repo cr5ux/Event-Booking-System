@@ -30,16 +30,17 @@ type TicketService interface {
 	VerifyPayment(ctx context.Context, organizerID, verifierID, actorRole string, input models.VerifyTicketPaymentInput) (models.TicketPayment, error)
 	ListUnverifiedPayments(ctx context.Context, organizerID, actorRole string) ([]models.TicketPayment, error)
 
-	ScanTicket(ctx context.Context, scannerID string, actorRole string, input models.ScanTicketInput) (models.TicketScan, error)
+	ScanTicket(ctx context.Context, scannerID, organizerID string, actorRole string, input models.ScanTicketInput) (models.TicketScan, error)
 	ListScannerScans(ctx context.Context, scannerID string, actorRole string) ([]models.TicketScan, error)
 	GetAttendance(ctx context.Context, userID, organizerID, actorRole, eventID string) (models.AttendanceSummary, error)
 }
 
 type ticketService struct {
-	db *gorm.DB
+	db           *gorm.DB
+	eventService EventService
 }
 
-func NewTicketService(db *gorm.DB) TicketService {
+func NewTicketService(db *gorm.DB, eventService EventService) TicketService {
 	return &ticketService{db: db}
 }
 

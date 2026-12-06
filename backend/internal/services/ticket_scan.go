@@ -42,6 +42,7 @@ func GenerateTicketCode(db *gorm.DB) (string, error) {
 func (s *ticketService) ScanTicket(
 	ctx context.Context,
 	scannerID string,
+	organizerID string,
 	actorRole string,
 	input models.ScanTicketInput,
 ) (models.TicketScan, error) {
@@ -76,6 +77,16 @@ func (s *ticketService) ScanTicket(
 		}
 		if err != nil {
 			return err
+		}
+
+		events, err := s.eventService.GetEventByID(ctx, organizerID, purchase.EventID)
+		if err != nil {
+			return err
+		}
+
+		now := time.Now()
+		if now.Before(events.StartTime) || now.After(events.EndTime) {
+			return models.ErrInvalidDate
 		}
 
 		scan.PurchaseID = &purchase.ID
@@ -236,17 +247,17 @@ func (s *ticketService) GetAttendance(
 	}
 
 	type rawAttendanceRow struct {
-		ScanID      string                       `gorm:"column:scan_id"`
-		TicketCode  string                       `gorm:"column:ticket_code"`
-		PurchaseID  string                       `gorm:"column:purchase_id"`
-		EventID     string                       `gorm:"column:event_id"`
-		EventTitle  string                       `gorm:"column:event_title"`
-		Venue       string                       `gorm:"column:venue"`
-		BuyerID     string                       `gorm:"column:buyer_id"`
-		Quantity    int                          `gorm:"column:quantity"`
-		Channel     models.TicketPurchaseChannel `gorm:"column:channel"`
-		ScannerID   string                       `gorm:"column:scanner_id"`
-		ScannedAt   time.Time                    `gorm:"column:scanned_at"`
+		ScanID     string                       `gorm:"column:scan_id"`
+		TicketCode string                       `gorm:"column:ticket_code"`
+		PurchaseID string                       `gorm:"column:purchase_id"`
+		EventID    string                       `gorm:"column:event_id"`
+		EventTitle string                       `gorm:"column:event_title"`
+		Venue      string                       `gorm:"column:venue"`
+		BuyerID    string                       `gorm:"column:buyer_id"`
+		Quantity   int                          `gorm:"column:quantity"`
+		Channel    models.TicketPurchaseChannel `gorm:"column:channel"`
+		ScannerID  string                       `gorm:"column:scanner_id"`
+		ScannedAt  time.Time                    `gorm:"column:scanned_at"`
 	}
 
 	var rows []rawAttendanceRow

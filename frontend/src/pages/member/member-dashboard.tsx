@@ -219,7 +219,7 @@ export function MemberDashboardPage() {
                                 </div>
                                 <div className="stat-hint">
                                     {financialReport?.total_events ?? events.length} events ·{' '}
-                                    {financialReport?.published_events ?? publishedCount} published
+                                    {financialReport?.published_events ?? eventStats.published} published
                                 </div>
                             </div>
                             <div>
