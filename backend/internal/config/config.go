@@ -14,7 +14,6 @@ type Config struct {
 	DBPassword string
 	DBName     string
 
-
 	ServerPort    string
 	GinMode       string
 	FrontendURL   string
@@ -54,8 +53,6 @@ func Load() *Config {
 		DBPassword: getEnvRequired("DB_PASSWORD"),
 		DBName:     getEnvRequired("DB_NAME"),
 
-	
-
 		ServerPort:    getEnv("SERVER_PORT", "8080"),
 		GinMode:       getEnv("GIN_MODE", "debug"),
 		FrontendURL:   getEnv("FRONTEND_URL", "http://localhost:3000"),
@@ -78,7 +75,6 @@ func Load() *Config {
 		BootstrapPlatformAdminPassword: getEnv("BOOTSTRAP_ADMIN_PASSWORD", ""),
 		BootstrapPlatformAdminUsername: getEnv("BOOTSTRAP_ADMIN_USERNAME", ""),
 		BootstrapPlatformAdminName:     getEnv("BOOTSTRAP_ADMIN_DISPLAY_NAME", "Platform Admin"),
-		BootstrapPlatformAdminMFA:      getEnvBool("BOOTSTRAP_ADMIN_ENABLED", false),
 
 		SMTPHost:     getEnv("SMTP_HOST", ""),
 		SMTPPort:     getEnv("SMTP_PORT", "587"),

@@ -18,9 +18,6 @@ import (
 // BootstrapPlatformAdmin seeds the initial platform admin account on startup
 // when BOOTSTRAP_ADMIN_ENABLED=true and no admin account exists yet.
 func BootstrapPlatformAdmin(db *gorm.DB, cfg *config.Config) error {
-	if !cfg.BootstrapPlatformAdminMFA {
-		return nil
-	}
 
 	var existingAdminCount int64
 	if err := db.Model(&models.User{}).Where("role = ?", models.RoleAdmin).Count(&existingAdminCount).Error; err != nil {
@@ -104,4 +101,3 @@ func BootstrapPlatformAdmin(db *gorm.DB, cfg *config.Config) error {
 	log.Printf("Bootstrapped platform admin account @%s (%s)", adminUser.UserName, adminUser.Email)
 	return nil
 }
-

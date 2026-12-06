@@ -87,6 +87,11 @@ export function EventsPage() {
     return map;
   }, [members]);
 
+  const assignableStaff = useMemo(
+    () => members.filter((m) => m.role !== 'organizer'),
+    [members],
+  );
+
   const filteredEvents = useMemo(() => {
     const q = searchFilter.trim().toLowerCase();
     return events.filter((ev) => {
@@ -525,14 +530,14 @@ export function EventsPage() {
               </div>
 
               <div className="field">
-                <label>Assigned Staff (from organization members)</label>
-                {members.length === 0 ? (
+                <label>Assigned Staff (POS &amp; Scanner)</label>
+                {assignableStaff.length === 0 ? (
                   <span className="field-hint">
-                    No organization members available yet. Register staff in Users &amp; Staff or Organization.
+                    No POS or Scanner staff available yet. Register staff in Users &amp; Staff or Organization.
                   </span>
                 ) : (
                   <div className="checkbox-list">
-                    {members.map((member) => (
+                    {assignableStaff.map((member) => (
                       <label key={member.id} className="checkbox-item">
                         <span className="checkbox-item-left">
                           <input
@@ -675,8 +680,8 @@ export function EventsPage() {
                   disabled={assignSubmitting}
                   aria-label="Select organization member to assign"
                 >
-                  <option value="">Assign organization member…</option>
-                  {members
+                  <option value="">Assign staff member…</option>
+                  {assignableStaff
                     .filter((m) => !(selectedEvent.staff ?? []).includes(m.id))
                     .map((m) => (
                       <option key={m.id} value={m.id}>

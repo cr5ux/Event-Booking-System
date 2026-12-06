@@ -108,10 +108,15 @@ export function EventDetailPage() {
     return map;
   }, [members]);
 
+  const assignableStaff = useMemo(
+    () => members.filter((m) => m.role !== 'organizer'),
+    [members],
+  );
+
   const unassignedMembers = useMemo(() => {
     const assigned = new Set(event?.staff ?? []);
-    return members.filter((m) => !assigned.has(m.id));
-  }, [members, event]);
+    return assignableStaff.filter((m) => !assigned.has(m.id));
+  }, [assignableStaff, event]);
 
   const organizerOwner = useMemo(
     () => members.find((m) => m.role === 'organizer') ?? null,
@@ -836,12 +841,12 @@ export function EventDetailPage() {
               </div>
 
               <div className="field">
-                <label>Assigned Staff</label>
-                {members.length === 0 ? (
-                  <span className="field-hint">No organization members available.</span>
+                <label>Assigned Staff (POS &amp; Scanner)</label>
+                {assignableStaff.length === 0 ? (
+                  <span className="field-hint">No POS or Scanner staff available.</span>
                 ) : (
                   <div className="checkbox-list">
-                    {members.map((member) => (
+                    {assignableStaff.map((member) => (
                       <label key={member.id} className="checkbox-item">
                         <span className="checkbox-item-left">
                           <input

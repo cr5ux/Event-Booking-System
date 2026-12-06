@@ -50,8 +50,7 @@ export function OrganizersDirectoryPage() {
     return organizers.filter(
       (org) =>
         org.name.toLowerCase().includes(query) ||
-        org.description.toLowerCase().includes(query) ||
-        org.id.toLowerCase().includes(query),
+        org.description.toLowerCase().includes(query),
     );
   }, [organizers, search]);
 
@@ -61,7 +60,7 @@ export function OrganizersDirectoryPage() {
         <div>
           <h1>Organizers Directory</h1>
           <p>
-            Browse all registered event organizations from <code>GET /api/organizer</code>.
+            Explore registered event organizations from <code>GET /api/organizer</code>.
           </p>
         </div>
         <div className="action-row">
@@ -89,7 +88,7 @@ export function OrganizersDirectoryPage() {
           <input
             className="input toolbar-grow"
             type="search"
-            placeholder="Search organizations by name, description, or UUID…"
+            placeholder="Search organizations by name or description…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -101,62 +100,63 @@ export function OrganizersDirectoryPage() {
           </div>
         )}
 
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Organization</th>
-                <th>Description</th>
-                <th>Organizer ID</th>
-                <th>Created</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={5} className="empty-state">
-                    Loading organizers…
-                  </td>
-                </tr>
-              ) : filteredOrganizers.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="empty-state">
-                    No organizers matched your search.
-                  </td>
-                </tr>
-              ) : (
-                filteredOrganizers.map((org) => {
-                  const isMine = user?.organizerID === org.id;
-                  return (
-                    <tr key={org.id}>
-                      <td>
-                        <div className="action-row">
-                          <strong>{org.name}</strong>
-                          {isMine && (
-                            <span className="badge badge-role-organizer">Yours</span>
-                          )}
-                        </div>
-                      </td>
-                      <td>{org.description || '—'}</td>
-                      <td className="mono">{org.id}</td>
-                      <td>{new Date(org.createdAt).toLocaleDateString()}</td>
-                      <td>
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => setSelectedOrganizer(org)}
-                        >
-                          Inspect
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+        {loading ? (
+          <div className="empty-state">Loading organizers…</div>
+        ) : filteredOrganizers.length === 0 ? (
+          <div className="empty-state">No organizers matched your search.</div>
+        ) : (
+          <div className="org-grid">
+            {filteredOrganizers.map((org) => {
+              const isMine = user?.organizerID === org.id;
+              return (
+                <article key={org.id} className="org-card">
+                  <div className="org-card-top">
+                    <div className="org-card-icon" aria-hidden="true">
+                      <svg
+                        width="22"
+                        height="22"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M3 21h18" />
+                        <path d="M5 21V7l7-4 7 4v14" />
+                        <path d="M9 9h.01M15 9h.01M9 13h.01M15 13h.01M10 21v-4h4v4" />
+                      </svg>
+                    </div>
+                    <div className="org-card-title-wrap">
+                      <h2 className="org-card-title">
+                        <span>{org.name}</span>
+                        {isMine && (
+                          <span className="badge badge-role-organizer">Yours</span>
+                        )}
+                      </h2>
+                      <p className="org-card-desc">
+                        {org.description || 'No description provided.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="org-card-footer">
+                    <span className="field-hint">
+                      Joined {new Date(org.createdAt).toLocaleDateString()}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => setSelectedOrganizer(org)}
+                    >
+                      Inspect
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {selectedOrganizer && (
@@ -180,10 +180,6 @@ export function OrganizersDirectoryPage() {
             </div>
 
             <div className="kv-list">
-              <div className="kv-row">
-                <span className="kv-key">Organizer ID</span>
-                <span className="kv-val mono">{selectedOrganizer.id}</span>
-              </div>
               <div className="kv-row">
                 <span className="kv-key">Name</span>
                 <span className="kv-val">{selectedOrganizer.name}</span>
@@ -231,4 +227,3 @@ export function OrganizersDirectoryPage() {
 }
 
 export default OrganizersDirectoryPage;
-
