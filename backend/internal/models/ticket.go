@@ -48,6 +48,7 @@ type TicketType struct {
 }
 
 type CreateTicketTypeInput struct {
+	EventID string `json:"event_id" binding:"required"`
 	Name        string  `json:"name" binding:"required"`
 	Price       float64 `json:"price" binding:"gte=0"`
 	Quantity    int     `json:"quantity" binding:"required,gte=0"`
@@ -67,6 +68,7 @@ type UpdateTicketTypeInput struct {
 
 type TicketPurchase struct {
 	ID           string                `json:"id" gorm:"type:uuid;primaryKey"`
+	TicketCode   string                `json:"ticket_code" gorm:"type:varchar(16);not null;uniqueIndex"`
 	TicketTypeID string                `json:"ticket_type_id" gorm:"type:uuid;not null;index"`
 	EventID      string                `json:"event_id" gorm:"type:uuid;not null;index"`
 	BuyerID      string                `json:"buyer_id" gorm:"type:uuid;not null;index"`

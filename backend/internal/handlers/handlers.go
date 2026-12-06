@@ -97,15 +97,15 @@ func SetupRoutes(router *gin.Engine, db *gorm.DB, cfg *config.Config) {
 			ticketTypes.Use(middleware.RequireRole(models.RoleOrganizer))
 			{
 				ticketTypes.POST("", ticketHandler.CreateTicketType)
-				ticketTypes.GET("", ticketHandler.ListTicketTypes)
-				ticketTypes.GET("/:ticketTypeID", ticketHandler.GetTicketType)
-				ticketTypes.PUT("/:ticketTypeID", ticketHandler.UpdateTicketType)
-				ticketTypes.DELETE("/:ticketTypeID", ticketHandler.DeleteTicketType)
+				ticketTypes.GET("/list/:eventID", ticketHandler.ListTicketTypes)
+				ticketTypes.GET("/:ticketTypeID/:eventID", ticketHandler.GetTicketType)
+				ticketTypes.PUT("", ticketHandler.UpdateTicketType)
+				ticketTypes.DELETE("/:ticketTypeID/:eventID", ticketHandler.DeleteTicketType)
 			}
 
 			purchases := protected.Group("/ticket-purchases")
 			{
-				purchases.POST("/events/:eventID", middleware.RequireRole(models.RoleAttendee, models.RolePOS), ticketHandler.CreatePurchase)
+				purchases.POST("/events", middleware.RequireRole(models.RoleAttendee, models.RolePOS), ticketHandler.CreatePurchase)
 				purchases.GET("", ticketHandler.ListPurchases)
 				purchases.GET("/:purchaseID", ticketHandler.GetPurchase)
 				purchases.PUT("/:purchaseID/cancel", ticketHandler.CancelPurchase)
@@ -116,8 +116,14 @@ func SetupRoutes(router *gin.Engine, db *gorm.DB, cfg *config.Config) {
 				payments.POST("", ticketHandler.CreatePayment)
 				payments.GET("", ticketHandler.ListPayments)
 				payments.GET("/:paymentID", ticketHandler.GetPayment)
-				payments.PUT("/:paymentID/verify", middleware.RequireRole(models.RoleOrganizer, models.RolePOS, models.RoleScanner), ticketHandler.VerifyPayment)
+				payments.PUT("/verify", middleware.RequireRole(models.RoleOrganizer, models.RolePOS, models.RoleScanner), ticketHandler.VerifyPayment)
 				payments.GET("/unverified", middleware.RequireRole(models.RoleOrganizer, models.RolePOS, models.RoleScanner), ticketHandler.ListUnverifiedPayments)
+			}
+			ticketScans := protected.Group("/ticket-scans")
+			ticketScans.Use(middleware.RequireRole(models.RoleScanner))
+			{
+				ticketScans.POST("", ScanTicketHandler(ticketService))
+
 			}
 
 		}

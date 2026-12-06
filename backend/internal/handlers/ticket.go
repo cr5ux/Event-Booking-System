@@ -28,7 +28,6 @@ func NewTicketHandler(ticketService services.TicketService) *TicketHandler {
 
 func (h *TicketHandler) CreateTicketType(c *gin.Context) {
 	organizerID := c.GetString(middleware.ContextOrganizer)
-	eventID := c.Param("event_id")
 
 	var input models.CreateTicketTypeInput
 	if err := c.ShouldBindJSON(&input); err != nil {
@@ -36,9 +35,7 @@ func (h *TicketHandler) CreateTicketType(c *gin.Context) {
 		return
 	}
 
-	ticket, err := h.ticketService.CreateTicketType(
-		c.Request.Context(), organizerID, eventID, input,
-	)
+	ticket, err := h.ticketService.CreateTicketType(c.Request.Context(), organizerID, input)
 	if err != nil {
 		h.response.SendError(c, utils.DomainStatus(err), models.AuditActionCreateFailure, err.Error(), nil)
 		return
@@ -67,11 +64,9 @@ func (h *TicketHandler) UpdateTicketType(c *gin.Context) {
 
 func (h *TicketHandler) ListTicketTypes(c *gin.Context) {
 	organizerID := c.GetString(middleware.ContextOrganizer)
-	eventID := c.Param("event_id")
+	eventID := c.Param("eventID")
 
-	tickets, err := h.ticketService.ListTicketTypes(
-		c.Request.Context(), organizerID, eventID,
-	)
+	tickets, err := h.ticketService.ListTicketTypes(c.Request.Context(), organizerID, eventID)
 	if err != nil {
 		h.response.SendError(c, utils.DomainStatus(err), models.AuditActionFetchFailure, err.Error(), nil)
 		return
@@ -82,8 +77,8 @@ func (h *TicketHandler) ListTicketTypes(c *gin.Context) {
 
 func (h *TicketHandler) GetTicketType(c *gin.Context) {
 	organizerID := c.GetString(middleware.ContextOrganizer)
-	eventID := c.Param("event_id")
-	ticketTypeID := c.Param("ticket_type_id")
+	eventID := c.Param("eventID")
+	ticketTypeID := c.Param("ticketTypeID")
 
 	ticket, err := h.ticketService.GetTicketType(c.Request.Context(), organizerID, eventID, ticketTypeID)
 	if err != nil {
@@ -96,12 +91,10 @@ func (h *TicketHandler) GetTicketType(c *gin.Context) {
 
 func (h *TicketHandler) DeleteTicketType(c *gin.Context) {
 	organizerID := c.GetString(middleware.ContextOrganizer)
-	eventID := c.Param("event_id")
-	ticketTypeID := c.Param("ticket_type_id")
+	eventID := c.Param("eventID")
+	ticketTypeID := c.Param("ticketTypeID")
 
-	err := h.ticketService.DeleteTicketType(
-		c.Request.Context(), organizerID, eventID, ticketTypeID,
-	)
+	err := h.ticketService.DeleteTicketType(c.Request.Context(), organizerID, eventID, ticketTypeID)
 	if err != nil {
 		h.response.SendError(c, utils.DomainStatus(err), models.AuditActionUpdateFailure, err.Error(), nil)
 		return
@@ -116,7 +109,7 @@ func (h *TicketHandler) DeleteTicketType(c *gin.Context) {
 
 func (h *TicketHandler) CreatePurchase(c *gin.Context) {
 	actorID := c.GetString(middleware.ContextUserID)
-	actorRole := c.GetString("role")
+	actorRole := c.GetString(middleware.ContextRole)
 
 	var input models.CreateTicketPurchaseInput
 	if err := c.ShouldBindJSON(&input); err != nil {
@@ -142,8 +135,8 @@ func (h *TicketHandler) CreatePurchase(c *gin.Context) {
 
 func (h *TicketHandler) GetPurchase(c *gin.Context) {
 	userID := c.GetString(middleware.ContextUserID)
-	actorRole := c.GetString("role")
-	purchaseID := c.Param("purchase_id")
+	actorRole := c.GetString(middleware.ContextRole)
+	purchaseID := c.Param("purchaseID")
 
 	purchase, err := h.ticketService.GetPurchase(
 		c.Request.Context(), purchaseID, userID, actorRole,
@@ -159,7 +152,7 @@ func (h *TicketHandler) GetPurchase(c *gin.Context) {
 func (h *TicketHandler) ListPurchases(c *gin.Context) {
 	userID := c.GetString(middleware.ContextUserID)
 	organizerID := c.GetString(middleware.ContextOrganizer)
-	actorRole := c.GetString("role")
+	actorRole := c.GetString(middleware.ContextRole)
 
 	purchases, err := h.ticketService.ListPurchases(
 		c.Request.Context(), userID, organizerID, actorRole,
@@ -174,8 +167,8 @@ func (h *TicketHandler) ListPurchases(c *gin.Context) {
 
 func (h *TicketHandler) CancelPurchase(c *gin.Context) {
 	userID := c.GetString(middleware.ContextUserID)
-	actorRole := c.GetString("role")
-	purchaseID := c.Param("purchase_id")
+	actorRole := c.GetString(middleware.ContextRole)
+	purchaseID := c.Param("purchaseID")
 
 	err := h.ticketService.CancelPurchase(
 		c.Request.Context(), purchaseID, userID, actorRole,
@@ -194,7 +187,7 @@ func (h *TicketHandler) CancelPurchase(c *gin.Context) {
 
 func (h *TicketHandler) CreatePayment(c *gin.Context) {
 	userID := c.GetString(middleware.ContextUserID)
-	actorRole := c.GetString("role")
+	actorRole := c.GetString(middleware.ContextRole)
 
 	var input models.CreateTicketPaymentInput
 	if err := c.ShouldBindJSON(&input); err != nil {
@@ -215,8 +208,8 @@ func (h *TicketHandler) CreatePayment(c *gin.Context) {
 
 func (h *TicketHandler) GetPayment(c *gin.Context) {
 	userID := c.GetString(middleware.ContextUserID)
-	actorRole := c.GetString("role")
-	paymentID := c.Param("payment_id")
+	actorRole := c.GetString(middleware.ContextRole)
+	paymentID := c.Param("paymentID")
 
 	payment, err := h.ticketService.GetPayment(
 		c.Request.Context(), paymentID, userID, actorRole,
@@ -232,7 +225,7 @@ func (h *TicketHandler) GetPayment(c *gin.Context) {
 func (h *TicketHandler) ListPayments(c *gin.Context) {
 	userID := c.GetString(middleware.ContextUserID)
 	organizerID := c.GetString(middleware.ContextOrganizer)
-	actorRole := c.GetString("role")
+	actorRole := c.GetString(middleware.ContextRole)
 
 	payments, err := h.ticketService.ListPayments(
 		c.Request.Context(), userID, organizerID, actorRole,
@@ -248,7 +241,7 @@ func (h *TicketHandler) ListPayments(c *gin.Context) {
 func (h *TicketHandler) VerifyPayment(c *gin.Context) {
 	organizerID := c.GetString(middleware.ContextOrganizer)
 	verifierID := c.GetString(middleware.ContextUserID)
-	actorRole := c.GetString("role")
+	actorRole := c.GetString(middleware.ContextRole)
 
 	var input models.VerifyTicketPaymentInput
 	if err := c.ShouldBindJSON(&input); err != nil {
@@ -269,7 +262,7 @@ func (h *TicketHandler) VerifyPayment(c *gin.Context) {
 
 func (h *TicketHandler) ListUnverifiedPayments(c *gin.Context) {
 	organizerID := c.GetString(middleware.ContextOrganizer)
-	actorRole := c.GetString("role")
+	actorRole := c.GetString(middleware.ContextRole)
 
 	payments, err := h.ticketService.ListUnverifiedPayments(c.Request.Context(), organizerID, actorRole)
 	if err != nil {

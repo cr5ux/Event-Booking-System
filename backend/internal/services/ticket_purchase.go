@@ -79,8 +79,14 @@ func (s *ticketService) CreatePurchase(ctx context.Context, actorID, actorRole s
 
 		now := time.Now()
 
+		ticketCode, err := GenerateTicketCode(tx)
+		if err != nil {
+			return err
+		}
+
 		purchase = models.TicketPurchase{
 			ID:           uuid.NewString(),
+			TicketCode:   ticketCode,
 			TicketTypeID: ticketType.ID,
 			EventID:      input.EventID,
 			BuyerID:      input.BuyerID,

@@ -12,7 +12,7 @@ import (
 )
 
 type TicketService interface {
-	CreateTicketType(ctx context.Context, organizerID, eventID string, input models.CreateTicketTypeInput) (models.TicketType, error)
+	CreateTicketType(ctx context.Context, organizerID string, input models.CreateTicketTypeInput) (models.TicketType, error)
 	UpdateTicketType(ctx context.Context, organizerID string, input models.UpdateTicketTypeInput) error
 	ListTicketTypes(ctx context.Context, organizerID, eventID string) ([]models.TicketType, error)
 	GetTicketType(ctx context.Context, organizerID, eventID, ticketTypeID string) (models.TicketType, error)
@@ -28,8 +28,9 @@ type TicketService interface {
 	ListPayments(ctx context.Context, userID, organizerID, actorRole string) ([]models.TicketPayment, error)
 
 	VerifyPayment(ctx context.Context, organizerID, verifierID, actorRole string, input models.VerifyTicketPaymentInput) (models.TicketPayment, error)
-
 	ListUnverifiedPayments(ctx context.Context, organizerID, actorRole string) ([]models.TicketPayment, error)
+
+	ScanTicket(ctx context.Context, scannerID string, actorRole string, input models.ScanTicketInput) (models.TicketScan, error)
 }
 
 type ticketService struct {
@@ -51,8 +52,8 @@ func (s *ticketService) validateEvent(ctx context.Context, organizerID, eventID 
 	return err
 }
 
-func (s *ticketService) CreateTicketType(ctx context.Context, organizerID, eventID string, input models.CreateTicketTypeInput) (models.TicketType, error) {
-	if err := s.validateEvent(ctx, organizerID, eventID); err != nil {
+func (s *ticketService) CreateTicketType(ctx context.Context, organizerID string, input models.CreateTicketTypeInput) (models.TicketType, error) {
+	if err := s.validateEvent(ctx, organizerID, input.EventID); err != nil {
 		return models.TicketType{}, err
 	}
 
@@ -68,7 +69,7 @@ func (s *ticketService) CreateTicketType(ctx context.Context, organizerID, event
 
 	value := models.TicketType{
 		ID:          uuid.NewString(),
-		EventID:     eventID,
+		EventID:     input.EventID,
 		Name:        name,
 		Price:       input.Price,
 		Quantity:    input.Quantity,
