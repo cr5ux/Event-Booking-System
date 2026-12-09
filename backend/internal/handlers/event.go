@@ -89,7 +89,7 @@ func (h *EventHandler) ListEventsByOrganizer(c *gin.Context) {
 		err    error
 	)
 
-	if models.Role(actorRole) == models.RoleAttendee {
+	if models.Role(actorRole) == models.RoleAttendee || models.Role(actorRole) == models.RolePOS {
 		events, err = h.eventService.ListPublishedEvents(c.Request.Context())
 	} else {
 		events, err = h.eventService.ListEventsByOrganizer(c.Request.Context(), organizerID)

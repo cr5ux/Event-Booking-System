@@ -160,8 +160,9 @@ func (s *ticketService) UpdateTicketType(ctx context.Context, organizerID string
 
 func (s *ticketService) ListTicketTypes(ctx context.Context, organizerID, actorRole, eventID string) ([]models.TicketType, error) {
 	query := s.db.WithContext(ctx).Where("event_id = ?", eventID)
+	role := models.Role(actorRole)
 
-	if models.Role(actorRole) == models.RoleAttendee {
+	if role == models.RoleAttendee {
 		var event models.Event
 		if err := s.db.WithContext(ctx).
 			Where("id = ? AND status = ?", eventID, models.EventPublished).
