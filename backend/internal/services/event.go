@@ -121,7 +121,7 @@ func (s *eventService) ListEventsByOrganizer(ctx context.Context, organizerID st
 // List all published events for attendees.
 func (s *eventService) ListPublishedEvents(ctx context.Context) ([]models.Event, error) {
 	var events []models.Event
-	err := s.db.WithContext(ctx).Where("status = ?", models.EventPublished).Order("start_time ASC").Find(&events).Error
+	err := s.db.WithContext(ctx).Where("status = ? AND start_time > ?", models.EventPublished, time.Now()).Order("start_time ASC").Find(&events).Error
 	if err != nil {
 		return nil, err
 	}

@@ -39,7 +39,7 @@ func DomainStatus(err error) int {
 		errors.Is(err, models.ErrInvalidPaymentType),
 		errors.Is(err, models.ErrInvalidPaymentStatus),
 		errors.Is(err, models.ErrTransactionIDRequired),
-		errors.Is(err, models.ErrInvalidData):
+		errors.Is(err, models.ErrInvalidData), errors.Is(err, models.ErrEventPassed):
 		return http.StatusBadRequest
 	case errors.Is(err, models.ErrCannotBeCancelled),
 		errors.Is(err, models.ErrCannotBeCompeleted),

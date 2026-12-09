@@ -187,6 +187,10 @@ func (s *ticketService) VerifyPayment(ctx context.Context, organizerID, verifier
 		return models.TicketPayment{}, err
 	}
 
+	if purchase.Status == models.TicketStatusCancelled {
+		return models.TicketPayment{}, models.ErrTicketCancelled
+	}
+
 	if models.Role(actorRole) != models.RoleAdmin {
 		var event models.Event
 		if err := s.db.WithContext(ctx).
@@ -220,7 +224,7 @@ func (s *ticketService) ListUnverifiedPayments(ctx context.Context, organizerID,
 			s.db.Model(&models.TicketPurchase{}).
 				Select("id").
 				Where(
-					"event_id IN (?) AND sold_by_id ?",
+					"event_id IN (?) AND sold_by_id ? ",
 					s.db.Model(&models.Event{}).
 						Select("id").
 						Where("organizer_id = ?", organizerID),

@@ -70,6 +70,9 @@ func (s *ticketService) CreatePurchase(ctx context.Context, actorID, actorRole s
 			return models.ErrInvalidStatus
 		}
 
+		if event.StartTime.Before(now) {
+			return models.ErrEventPassed
+		}
 		var purchased int64
 		if err := tx.Model(&models.TicketPurchase{}).
 			Where("ticket_type_id = ? AND buyer_id = ? AND status != ?", ticketType.ID, input.BuyerID, models.TicketStatusCancelled).

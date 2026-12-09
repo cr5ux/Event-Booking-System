@@ -26,4 +26,6 @@ var (
 	ErrPaymentAlreadyExists     = errors.New("payment already exists for this purchase")
 	ErrTransactionIDRequired    = errors.New("transaction ID is required for non-cash payments")
 	ErrInvalidData              = errors.New("Invalid data")
+	ErrEventPassed              = errors.New("Event Has already passed")
+	ErrTicketCancelled          = errors.New("Ticket already cancelled")
 )
