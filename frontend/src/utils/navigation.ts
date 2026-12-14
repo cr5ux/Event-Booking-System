@@ -3,6 +3,22 @@ import type { Role } from '../types/user';
 export interface NavItem {
   to: string;
   label: string;
+  icon?: AdminNavIcon;
+  section?: string;
+}
+
+export type AdminNavIcon =
+  | 'dashboard'
+  | 'organizers'
+  | 'events'
+  | 'users'
+  | 'tickets'
+  | 'account'
+  | 'security';
+
+export interface NavSection {
+  title: string;
+  items: NavItem[];
 }
 
 /**
@@ -24,6 +40,31 @@ export function getDashboardPath(role?: Role | string | null): string {
     default:
       return '/dashboard';
   }
+}
+
+export function getAdminNavSections(): NavSection[] {
+  return [
+    {
+      title: 'Overview',
+      items: [{ to: '/admin/dashboard', label: 'Dashboard', icon: 'dashboard' }],
+    },
+    {
+      title: 'Platform',
+      items: [
+        { to: '/organizers', label: 'Organizers', icon: 'organizers' },
+        { to: '/admin/events', label: 'Events & Scans', icon: 'events' },
+        { to: '/admin/users', label: 'Users', icon: 'users' },
+        { to: '/tickets', label: 'Tickets & Payments', icon: 'tickets' },
+      ],
+    },
+    {
+      title: 'Account',
+      items: [
+        { to: '/account', label: 'Account Profile', icon: 'account' },
+        { to: '/security', label: 'Security', icon: 'security' },
+      ],
+    },
+  ];
 }
 
 export function getNavItemsForRole(role?: Role | string | null): NavItem[] {
